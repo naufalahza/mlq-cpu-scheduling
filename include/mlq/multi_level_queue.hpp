@@ -53,19 +53,24 @@ namespace mlq
         return "Unknown MLQ error";
     }
 
+    using Priority = std::int8_t;
+    using LevelName = std::string;
+
+    using LevelTimeQuantum = std::optional<std::int64_t>;
+
     struct PriorityQueueLevel
     {
-        int priority{1};
-        std::string name;
+        Priority priority{1};
+        LevelName name;
         SchedulingPolicy policy{SchedulingPolicy::FCFS};
-        std::optional<int> time_quantum;
+        LevelTimeQuantum time_quantum;
         ReadyQueue ready_queue;
         std::unique_ptr<PriorityQueueLevel> next{nullptr};
 
-        PriorityQueueLevel(int priority_val,
-                           std::string name_val,
-                           SchedulingPolicy policy_val,
-                           std::optional<int> quantum_val = std::nullopt)
+        PriorityQueueLevel(const Priority priority_val,
+                           LevelName name_val,
+                           const SchedulingPolicy policy_val,
+                           const LevelTimeQuantum quantum_val = std::nullopt)
             : priority(priority_val),
               name(std::move(name_val)),
               policy(policy_val),
@@ -119,7 +124,7 @@ namespace mlq
 
             Iterator operator++(int) noexcept
             {
-                Iterator temp = *this;
+                const Iterator temp = *this;
                 ++(*this);
                 return temp;
             }
@@ -146,7 +151,7 @@ namespace mlq
             {
             }
 
-            ConstIterator(Iterator it) noexcept : current_(it.current_)
+            explicit ConstIterator(Iterator it) noexcept : current_(it.current_)
             {
             }
 
@@ -161,7 +166,7 @@ namespace mlq
 
             ConstIterator operator++(int) noexcept
             {
-                ConstIterator temp = *this;
+                const ConstIterator temp = *this;
                 ++(*this);
                 return temp;
             }
@@ -263,7 +268,7 @@ namespace mlq
 template <>
 struct std::formatter<mlq::MlqError> : std::formatter<std::string_view>
 {
-    auto format(mlq::MlqError err, std::format_context& ctx) const
+    auto format(const mlq::MlqError err, std::format_context& ctx) const
     {
         return std::formatter<std::string_view>::format(mlq::to_string(err), ctx);
     }
@@ -338,7 +343,7 @@ struct std::formatter<mlq::PriorityQueueLevel>
 };
 
 template <>
-inline constexpr std::range_format std::format_kind<mlq::MultiLevelQueue> = std::range_format::disabled;
+inline constexpr auto std::format_kind<mlq::MultiLevelQueue> = std::range_format::disabled;
 
 //   {}   -> matches spec overview format ("Process Queue:\n\n1. System Process:\n   -> ...")
 //   {:v} -> includes priority, scheduling policy, quantum, and verbose PCB details
@@ -398,7 +403,7 @@ struct std::formatter<mlq::MultiLevelQueue>
 
 namespace mlq
 {
-    inline std::ostream& operator<<(std::ostream& os, MlqError err)
+    inline std::ostream& operator<<(std::ostream& os, const MlqError err)
     {
         return os << to_string(err);
     }

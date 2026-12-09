@@ -58,11 +58,11 @@ namespace mlq
 
     struct ProcessControlBlock
     {
-        ProcessId pid{0};
+        ProcessId pid{};
         ProcessName name;
-        ProcessArrivalTime arrival_time{0};
-        ProcessBurstTime burst_time{0};
-        ProcessRemainingTime remaining_time{0};
+        ProcessArrivalTime arrival_time{};
+        ProcessBurstTime burst_time{};
+        ProcessRemainingTime remaining_time{};
         ProcessState state{ProcessState::New};
         ProcessStartTime start_time;
         ProcessCompletionTime completion_time;
