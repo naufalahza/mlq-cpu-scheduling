@@ -80,16 +80,8 @@ flowchart LR
 * **Child (`ProcessControlBlock` / `ReadyQueue`)**: `enqueue_process`, `dequeue_process`, `terminate_process`,
   `find_process_in_level`, `locate_process` (pencarian global), `print_level_processes`.
 * **Print Keseluruhan**: `print_all`, `std::formatter<MultiLevelQueue>`, dan `operator<<`.
-* **Fitur Tambahan OS**: `MLQScheduler::simulate`, `render_gantt_chart`, `render_metrics_table`, `export_mlq_to_json`,
+* **Fitur Tambahan**: `MLQScheduler::simulate`, `render_gantt_chart`, `render_metrics_table`, `export_mlq_to_json`,
   `export_simulation_to_json`, dan `import_mlq_from_json`.
-
-### Fitur Modern C++23 yang Digunakan
-
-* `std::print` / `std::println` dan kustomisasi `std::formatter` (`parse()` dengan specifier `{:s}`, `{:d}`, `{:v}`,
-  serta `std::format_kind<T> = std::range_format::disabled`).
-* `std::expected<T, E>` untuk penanganan error eksplisit tanpa exception pada operasi MLL dan JSON I/O.
-* `std::optional`, `std::string_view`, `std::unique_ptr` (dengan destruktor iteratif anti-*stack overflow*),
-  `[[nodiscard]]`, `constexpr`, dan `std::ranges`.
 
 ### Cara Build & Menjalankan
 
