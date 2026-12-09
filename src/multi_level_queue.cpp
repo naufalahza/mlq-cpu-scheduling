@@ -117,7 +117,7 @@ namespace mlq
         return {};
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::remove_queue_level(int priority)
+    std::expected<void, MlqError> MultiLevelQueue::remove_queue_level(const int priority)
     {
         PriorityQueueLevel* prev = nullptr;
         PriorityQueueLevel* curr = head_.get();
@@ -144,7 +144,7 @@ namespace mlq
         return std::unexpected(MlqError::LevelNotFound);
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::remove_queue_level(std::string_view name)
+    std::expected<void, MlqError> MultiLevelQueue::remove_queue_level(const std::string_view name)
     {
         PriorityQueueLevel* prev = nullptr;
         PriorityQueueLevel* curr = head_.get();
@@ -171,7 +171,7 @@ namespace mlq
         return std::unexpected(MlqError::LevelNotFound);
     }
 
-    PriorityQueueLevel* MultiLevelQueue::find_queue_level(int priority) noexcept
+    PriorityQueueLevel* MultiLevelQueue::find_queue_level(const LevelPriority priority) noexcept
     {
         for (PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -183,7 +183,7 @@ namespace mlq
         return nullptr;
     }
 
-    const PriorityQueueLevel* MultiLevelQueue::find_queue_level(int priority) const noexcept
+    const PriorityQueueLevel* MultiLevelQueue::find_queue_level(const LevelPriority priority) const noexcept
     {
         for (const PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -195,7 +195,7 @@ namespace mlq
         return nullptr;
     }
 
-    PriorityQueueLevel* MultiLevelQueue::find_queue_level(std::string_view name) noexcept
+    PriorityQueueLevel* MultiLevelQueue::find_queue_level(const std::string_view name) noexcept
     {
         for (PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -207,7 +207,7 @@ namespace mlq
         return nullptr;
     }
 
-    const PriorityQueueLevel* MultiLevelQueue::find_queue_level(std::string_view name) const noexcept
+    const PriorityQueueLevel* MultiLevelQueue::find_queue_level(const std::string_view name) const noexcept
     {
         for (const PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -289,27 +289,30 @@ namespace mlq
         return std::move(*popped);
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::enqueue_process(int level_priority, ProcessControlBlock pcb)
+    std::expected<void, MlqError> MultiLevelQueue::enqueue_process(const LevelPriority level_priority,
+                                                                   ProcessControlBlock pcb)
     {
         return enqueue_into_level(find_queue_level(level_priority), std::move(pcb));
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::enqueue_process(std::string_view level_name, ProcessControlBlock pcb)
+    std::expected<void, MlqError> MultiLevelQueue::enqueue_process(const std::string_view level_name,
+                                                                   ProcessControlBlock pcb)
     {
         return enqueue_into_level(find_queue_level(level_name), std::move(pcb));
     }
 
-    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::dequeue_process(int level_priority)
+    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::dequeue_process(const LevelPriority level_priority)
     {
         return dequeue_from_level(find_queue_level(level_priority));
     }
 
-    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::dequeue_process(std::string_view level_name)
+    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::dequeue_process(const std::string_view level_name)
     {
         return dequeue_from_level(find_queue_level(level_name));
     }
 
-    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(int level_priority, int pid)
+    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(
+        const LevelPriority level_priority, const ProcessId pid)
     {
         auto* level = find_queue_level(level_priority);
         if (!level)
@@ -325,8 +328,8 @@ namespace mlq
         return std::move(*extracted);
     }
 
-    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(int level_priority,
-        std::string_view process_name)
+    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(const LevelPriority level_priority,
+        const std::string_view process_name)
     {
         auto* level = find_queue_level(level_priority);
         if (!level)
@@ -342,8 +345,8 @@ namespace mlq
         return std::move(*extracted);
     }
 
-    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(std::string_view level_name,
-        int pid)
+    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(const std::string_view level_name,
+        const ProcessId pid)
     {
         auto* level = find_queue_level(level_name);
         if (!level)
@@ -359,8 +362,8 @@ namespace mlq
         return std::move(*extracted);
     }
 
-    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(std::string_view level_name,
-        std::string_view process_name)
+    std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(const std::string_view level_name,
+        const std::string_view process_name)
     {
         auto* level = find_queue_level(level_name);
         if (!level)
@@ -376,108 +379,115 @@ namespace mlq
         return std::move(*extracted);
     }
 
-    ProcessControlBlock* MultiLevelQueue::find_process_in_level(int level_priority, int pid) noexcept
+    ProcessControlBlock* MultiLevelQueue::find_process_in_level(const LevelPriority level_priority,
+                                                                const ProcessId pid) noexcept
     {
         auto* level = find_queue_level(level_priority);
         return level ? level->ready_queue.find_process(pid) : nullptr;
     }
 
-    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(int level_priority, int pid) const noexcept
+    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(const LevelPriority level_priority,
+                                                                      const ProcessId pid) const noexcept
     {
         const auto* level = find_queue_level(level_priority);
         return level ? level->ready_queue.find_process(pid) : nullptr;
     }
 
-    ProcessControlBlock* MultiLevelQueue::find_process_in_level(int level_priority,
-                                                                std::string_view process_name) noexcept
+    ProcessControlBlock* MultiLevelQueue::find_process_in_level(const LevelPriority level_priority,
+                                                                const std::string_view process_name) noexcept
     {
         auto* level = find_queue_level(level_priority);
         return level ? level->ready_queue.find_process(process_name) : nullptr;
     }
 
-    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(int level_priority,
-                                                                      std::string_view process_name) const noexcept
+    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(const LevelPriority level_priority,
+                                                                      const std::string_view process_name) const
+        noexcept
     {
         const auto* level = find_queue_level(level_priority);
         return level ? level->ready_queue.find_process(process_name) : nullptr;
     }
 
-    ProcessControlBlock* MultiLevelQueue::find_process_in_level(std::string_view level_name, int pid) noexcept
+    ProcessControlBlock* MultiLevelQueue::find_process_in_level(const std::string_view level_name,
+                                                                const ProcessId pid) noexcept
     {
         auto* level = find_queue_level(level_name);
         return level ? level->ready_queue.find_process(pid) : nullptr;
     }
 
-    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(std::string_view level_name,
-                                                                      int pid) const noexcept
+    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(const std::string_view level_name,
+                                                                      const ProcessId pid) const noexcept
     {
         const auto* level = find_queue_level(level_name);
         return level ? level->ready_queue.find_process(pid) : nullptr;
     }
 
-    ProcessControlBlock* MultiLevelQueue::find_process_in_level(std::string_view level_name,
-                                                                std::string_view process_name) noexcept
+    ProcessControlBlock* MultiLevelQueue::find_process_in_level(const std::string_view level_name,
+                                                                const std::string_view process_name) noexcept
     {
         auto* level = find_queue_level(level_name);
         return level ? level->ready_queue.find_process(process_name) : nullptr;
     }
 
-    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(std::string_view level_name,
-                                                                      std::string_view process_name) const noexcept
+    const ProcessControlBlock* MultiLevelQueue::find_process_in_level(const std::string_view level_name,
+                                                                      const std::string_view process_name) const
+        noexcept
     {
         const auto* level = find_queue_level(level_name);
         return level ? level->ready_queue.find_process(process_name) : nullptr;
     }
 
-    std::optional<ProcessLocation> MultiLevelQueue::locate_process(int pid) noexcept
+    std::optional<ProcessLocation> MultiLevelQueue::locate_process(const ProcessId pid) noexcept
     {
         for (auto& level : *this)
         {
             if (auto* pcb = level.ready_queue.find_process(pid); pcb != nullptr)
             {
-                return ProcessLocation{level.priority, level.name, pcb};
+                return ProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
             }
         }
         return std::nullopt;
     }
 
-    std::optional<ConstProcessLocation> MultiLevelQueue::locate_process(int pid) const noexcept
+    std::optional<ConstProcessLocation> MultiLevelQueue::locate_process(const ProcessId pid) const noexcept
     {
         for (const auto& level : *this)
         {
             if (const auto* pcb = level.ready_queue.find_process(pid); pcb != nullptr)
             {
-                return ConstProcessLocation{level.priority, level.name, pcb};
+                return ConstProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
             }
         }
         return std::nullopt;
     }
 
-    std::optional<ProcessLocation> MultiLevelQueue::locate_process(std::string_view process_name) noexcept
+    std::optional<ProcessLocation> MultiLevelQueue::locate_process(const std::string_view process_name) noexcept
     {
         for (auto& level : *this)
         {
             if (auto* pcb = level.ready_queue.find_process(process_name); pcb != nullptr)
             {
-                return ProcessLocation{level.priority, level.name, pcb};
+                return ProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
             }
         }
         return std::nullopt;
     }
 
-    std::optional<ConstProcessLocation> MultiLevelQueue::locate_process(std::string_view process_name) const noexcept
+    std::optional<ConstProcessLocation> MultiLevelQueue::locate_process(
+        const std::string_view process_name) const noexcept
     {
         for (const auto& level : *this)
         {
             if (const auto* pcb = level.ready_queue.find_process(process_name); pcb != nullptr)
             {
-                return ConstProcessLocation{level.priority, level.name, pcb};
+                return ConstProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
             }
         }
         return std::nullopt;
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(int level_priority, std::FILE* out) const
+    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(
+        const LevelPriority level_priority, std::FILE* out) const
     {
         const auto* level = find_queue_level(level_priority);
         if (!level)
@@ -496,7 +506,7 @@ namespace mlq
         return {};
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(std::string_view level_name,
+    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(const std::string_view level_name,
                                                                          std::FILE* out) const
     {
         const auto* level = find_queue_level(level_name);

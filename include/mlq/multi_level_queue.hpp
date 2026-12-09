@@ -67,7 +67,7 @@ namespace mlq
         ReadyQueue ready_queue;
         std::unique_ptr<PriorityQueueLevel> next{nullptr};
 
-        PriorityQueueLevel(const Priority priority_val,
+        PriorityQueueLevel(const LevelPriority priority_val,
                            LevelName name_val,
                            const SchedulingPolicy policy_val,
                            const LevelTimeQuantum quantum_val = std::nullopt)
@@ -81,15 +81,15 @@ namespace mlq
 
     struct ProcessLocation
     {
-        int level_priority{0};
-        std::string level_name;
+        LevelPriority level_priority{0};
+        LevelName level_name;
         ProcessControlBlock* pcb{nullptr};
     };
 
     struct ConstProcessLocation
     {
-        int level_priority{0};
-        std::string level_name;
+        LevelPriority level_priority{0};
+        LevelName level_name;
         const ProcessControlBlock* pcb{nullptr};
     };
 
@@ -195,48 +195,51 @@ namespace mlq
         [[nodiscard]] std::expected<void, MlqError> remove_queue_level(int priority);
         [[nodiscard]] std::expected<void, MlqError> remove_queue_level(std::string_view name);
 
-        [[nodiscard]] PriorityQueueLevel* find_queue_level(int priority) noexcept;
-        [[nodiscard]] const PriorityQueueLevel* find_queue_level(int priority) const noexcept;
+        [[nodiscard]] PriorityQueueLevel* find_queue_level(LevelPriority priority) noexcept;
+        [[nodiscard]] const PriorityQueueLevel* find_queue_level(LevelPriority priority) const noexcept;
         [[nodiscard]] PriorityQueueLevel* find_queue_level(std::string_view name) noexcept;
         [[nodiscard]] const PriorityQueueLevel* find_queue_level(std::string_view name) const noexcept;
 
         void print_queue_levels(std::FILE* out = stdout) const;
 
-        [[nodiscard]] std::expected<void, MlqError> enqueue_process(int level_priority, ProcessControlBlock pcb);
+        [[nodiscard]] std::expected<void, MlqError> enqueue_process(LevelPriority level_priority,
+                                                                    ProcessControlBlock pcb);
         [[nodiscard]] std::expected<void, MlqError> enqueue_process(std::string_view level_name,
                                                                     ProcessControlBlock pcb);
 
-        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(int level_priority);
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(LevelPriority level_priority);
         [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(std::string_view level_name);
 
-        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(int level_priority, int pid);
-        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(int level_priority,
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(
+            LevelPriority level_priority, ProcessId pid);
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(LevelPriority level_priority,
             std::string_view process_name);
         [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(
-            std::string_view level_name, int pid);
+            std::string_view level_name, ProcessId pid);
         [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(std::string_view level_name,
             std::string_view process_name);
 
-        [[nodiscard]] ProcessControlBlock* find_process_in_level(int level_priority, int pid) noexcept;
-        [[nodiscard]] const ProcessControlBlock* find_process_in_level(int level_priority, int pid) const noexcept;
-        [[nodiscard]] ProcessControlBlock* find_process_in_level(int level_priority,
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(LevelPriority level_priority, ProcessId pid) noexcept;
+        [[nodiscard]] const ProcessControlBlock* find_process_in_level(LevelPriority level_priority,
+                                                                       ProcessId pid) const noexcept;
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(LevelPriority level_priority,
                                                                  std::string_view process_name) noexcept;
-        [[nodiscard]] const ProcessControlBlock* find_process_in_level(int level_priority,
+        [[nodiscard]] const ProcessControlBlock* find_process_in_level(LevelPriority level_priority,
                                                                        std::string_view process_name) const noexcept;
-        [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name, int pid) noexcept;
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name, ProcessId pid) noexcept;
         [[nodiscard]] const ProcessControlBlock* find_process_in_level(std::string_view level_name,
-                                                                       int pid) const noexcept;
+                                                                       ProcessId pid) const noexcept;
         [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name,
                                                                  std::string_view process_name) noexcept;
         [[nodiscard]] const ProcessControlBlock* find_process_in_level(std::string_view level_name,
                                                                        std::string_view process_name) const noexcept;
 
-        [[nodiscard]] std::optional<ProcessLocation> locate_process(int pid) noexcept;
-        [[nodiscard]] std::optional<ConstProcessLocation> locate_process(int pid) const noexcept;
+        [[nodiscard]] std::optional<ProcessLocation> locate_process(ProcessId pid) noexcept;
+        [[nodiscard]] std::optional<ConstProcessLocation> locate_process(ProcessId pid) const noexcept;
         [[nodiscard]] std::optional<ProcessLocation> locate_process(std::string_view process_name) noexcept;
         [[nodiscard]] std::optional<ConstProcessLocation> locate_process(std::string_view process_name) const noexcept;
 
-        [[nodiscard]] std::expected<void, MlqError> print_level_processes(int level_priority,
+        [[nodiscard]] std::expected<void, MlqError> print_level_processes(LevelPriority level_priority,
                                                                           std::FILE* out = stdout) const;
         [[nodiscard]] std::expected<void, MlqError> print_level_processes(std::string_view level_name,
                                                                           std::FILE* out = stdout) const;

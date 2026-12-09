@@ -173,7 +173,8 @@ namespace mlq
         {
             while (next_pending_idx < pending.size() && pending[next_pending_idx].pcb.arrival_time <= up_to_time)
             {
-                if (const std::size_t lvl_idx = find_level_index(pending[next_pending_idx].level_priority); lvl_idx < levels.size())
+                if (const std::size_t lvl_idx = find_level_index(pending[next_pending_idx].level_priority); lvl_idx <
+                    levels.size())
                 {
                     levels[lvl_idx].active_queue.enqueue(std::move(pending[next_pending_idx].pcb));
                 }
@@ -201,7 +202,8 @@ namespace mlq
         {
             admit_arrivals(current_time);
 
-            if (const auto ready_lvl = highest_ready_level_index(); running.has_value() && ready_lvl.has_value() && *ready_lvl < running->level_index)
+            if (const auto ready_lvl = highest_ready_level_index(); running.has_value() && ready_lvl.has_value() && *
+                ready_lvl < running->level_index)
             {
                 auto& old_level = levels[running->level_index];
                 running->pcb.state = ProcessState::Ready;
@@ -227,7 +229,9 @@ namespace mlq
                             ++result.metrics.context_switches;
                         }
                         last_dispatched_pid = picked->pid;
-                        running = RunningContext{.level_index = *dispatch_lvl, .pcb = std::move(*picked), .quantum_used = 0};
+                        running = RunningContext{
+                            .level_index = *dispatch_lvl, .pcb = std::move(*picked), .quantum_used = 0
+                        };
                     }
                 }
             }
