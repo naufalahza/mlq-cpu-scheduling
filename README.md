@@ -1,15 +1,24 @@
-# Multi-Level Queue (MLQ) CPU Scheduling — Multi Linked List (C++23)
+# Multi-Level Queue (MLQ) CPU Scheduling
 
-Implementasi struktur data **Multi Linked List (MLL)** untuk memodelkan algoritma **Multi-Level Queue (MLQ) CPU Scheduling** pada Sistem Operasi menggunakan **C++23**, **CMake**, **vcpkg** (git submodule), **nlohmann-json**, dan **GoogleTest**.
+Implementasi struktur data **Multi Linked List (MLL)** untuk memodelkan algoritma **Multi-Level Queue (MLQ) CPU
+Scheduling** pada Sistem Operasi menggunakan **C++23**, **CMake**, **vcpkg** (git submodule), **nlohmann-json**, dan
+**GoogleTest**.
 
 ---
 
 ## 1. Deskripsi Studi Kasus & Diagram Struktur
 
-Pada Sistem Operasi modern, proses memiliki karakteristik kebutuhan respons yang berbeda (proses sistem, interaktif, batch, hingga background). **Multi-Level Queue (MLQ) CPU Scheduling** mempartisi *ready queue* menjadi beberapa antrian terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
+Pada Sistem Operasi modern, proses memiliki karakteristik kebutuhan respons yang berbeda (proses sistem, interaktif,
+batch, hingga background). **Multi-Level Queue (MLQ) CPU Scheduling** mempartisi *ready queue* menjadi beberapa antrian
+terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 
-* **Parent Linked List (`MultiLevelQueue` → `PriorityQueueLevel`)**: Linked list terurut berdasarkan prioritas (nilai prioritas lebih kecil = prioritas lebih tinggi). Setiap node parent menyimpan kebijakan penjadwalan internal (`Round Robin`, `FCFS`, atau `SJF`), *time quantum*, serta satu *child queue*.
-* **Child Linked List (`ReadyQueue` → `ProcessNode`)**: Implementasi manual **ADT Queue berbasis Singly Linked List** menggunakan smart pointer (`std::unique_ptr`) dengan *observer pointer* `tail_` untuk menjaga operasi `enqueue()` dan `dequeue()` pada kompleksitas $\mathcal{O}(1)$. Setiap node menyimpan **Process Control Block (`ProcessControlBlock`)**.
+* **Parent Linked List (`MultiLevelQueue` → `PriorityQueueLevel`)**: Linked list terurut berdasarkan prioritas (nilai
+  prioritas lebih kecil = prioritas lebih tinggi). Setiap node parent menyimpan kebijakan penjadwalan internal
+  (`Round Robin`, `FCFS`, atau `SJF`), *time quantum*, serta satu *child queue*.
+* **Child Linked List (`ReadyQueue` → `ProcessNode`)**: Implementasi manual **ADT Queue berbasis Singly Linked List**
+  menggunakan smart pointer (`std::unique_ptr`) dengan *observer pointer* `tail_` untuk menjaga operasi `enqueue()` dan
+  `dequeue()` pada kompleksitas $\mathcal{O}(1)$. Setiap node menyimpan **Process Control Block (
+  `ProcessControlBlock`)**.
 
 ### Diagram Struktur Multi Linked List
 
@@ -42,10 +51,10 @@ flowchart LR
         C41["disk_indexer\nPID=401, AT=2, BT=5"] -->|next| N4["nullptr"]
     end
 
-    P1 -.->|ready_queue.head_| C11
-    P2 -.->|ready_queue.head_| C21
-    P3 -.->|ready_queue.head_| C31
-    P4 -.->|ready_queue.head_| C41
+    P1 -.->|ready_queue . head_| C11
+    P2 -.->|ready_queue . head_| C21
+    P3 -.->|ready_queue . head_| C31
+    P4 -.->|ready_queue . head_| C41
 ```
 
 ---
@@ -54,28 +63,33 @@ flowchart LR
 
 ### Arsitektur Modul
 
-| File | Peran |
-|---|---|
-| `include/mlq/pcb.hpp` | Definisi `ProcessControlBlock`, `ProcessState`, `SchedulingPolicy`, metrik PCB, dan spesialisasi `std::formatter`. |
-| `include/mlq/ready_queue.hpp`<br>`src/ready_queue.cpp` | ADT `ReadyQueue` berbasis Singly Linked List (`std::unique_ptr<ProcessNode>` + `tail_`), destruktor iteratif, *deep copy*, dan *forward iterator* (`std::ranges`). |
-| `include/mlq/multi_level_queue.hpp`<br>`src/multi_level_queue.cpp` | Struktur MLL `MultiLevelQueue` beserta seluruh operasi Parent, Child, Pencarian Global, dan `std::formatter` / `operator<<`. |
-| `include/mlq/mlq_scheduler.hpp`<br>`src/mlq_scheduler.cpp` | Simulator penjadwalan MLQ (*fixed-priority preemptive* antar-level + RR/FCFS/SJF intra-level), renderer ASCII GANTT Chart, dan tabel metrik OS. |
-| `include/mlq/json_serializer.hpp`<br>`src/json_serializer.cpp` | Export & Import JSON (`nlohmann-json`) untuk struktur MLL dan laporan simulasi. |
-| `main.cpp` | CLI interaktif (16 menu) dan mode pengujian manual otomatis (`--demo`) dengan dataset default 4 Parent & 7 Child. |
-| `tests/*.cpp` | 16 unit test otomatis menggunakan GoogleTest (`CTest`). |
+| File                                                               | Peran                                                                                                                                                              |
+|--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `include/mlq/pcb.hpp`                                              | Definisi `ProcessControlBlock`, `ProcessState`, `SchedulingPolicy`, metrik PCB, dan spesialisasi `std::formatter`.                                                 |
+| `include/mlq/ready_queue.hpp`<br>`src/ready_queue.cpp`             | ADT `ReadyQueue` berbasis Singly Linked List (`std::unique_ptr<ProcessNode>` + `tail_`), destruktor iteratif, *deep copy*, dan *forward iterator* (`std::ranges`). |
+| `include/mlq/multi_level_queue.hpp`<br>`src/multi_level_queue.cpp` | Struktur MLL `MultiLevelQueue` beserta seluruh operasi Parent, Child, Pencarian Global, dan `std::formatter` / `operator<<`.                                       |
+| `include/mlq/mlq_scheduler.hpp`<br>`src/mlq_scheduler.cpp`         | Simulator penjadwalan MLQ (*fixed-priority preemptive* antar-level + RR/FCFS/SJF intra-level), renderer ASCII GANTT Chart, dan tabel metrik OS.                    |
+| `include/mlq/json_serializer.hpp`<br>`src/json_serializer.cpp`     | Export & Import JSON (`nlohmann-json`) untuk struktur MLL dan laporan simulasi.                                                                                    |
+| `main.cpp`                                                         | CLI interaktif (16 menu) dan mode pengujian manual otomatis (`--demo`) dengan dataset default 4 Parent & 7 Child.                                                  |
+| `tests/*.cpp`                                                      | 16 unit test otomatis menggunakan GoogleTest (`CTest`).                                                                                                            |
 
 ### Pemetaan Operasi MLL ke API Domain MLQ
 
-* **Parent (`PriorityQueueLevel`)**: `add_queue_level`, `remove_queue_level`, `find_queue_level`, `print_queue_levels`, `std::formatter<PriorityQueueLevel>`.
-* **Child (`ProcessControlBlock` / `ReadyQueue`)**: `enqueue_process`, `dequeue_process`, `terminate_process`, `find_process_in_level`, `locate_process` (pencarian global), `print_level_processes`.
+* **Parent (`PriorityQueueLevel`)**: `add_queue_level`, `remove_queue_level`, `find_queue_level`, `print_queue_levels`,
+  `std::formatter<PriorityQueueLevel>`.
+* **Child (`ProcessControlBlock` / `ReadyQueue`)**: `enqueue_process`, `dequeue_process`, `terminate_process`,
+  `find_process_in_level`, `locate_process` (pencarian global), `print_level_processes`.
 * **Print Keseluruhan**: `print_all`, `std::formatter<MultiLevelQueue>`, dan `operator<<`.
-* **Fitur Tambahan OS**: `MLQScheduler::simulate`, `render_gantt_chart`, `render_metrics_table`, `export_mlq_to_json`, `export_simulation_to_json`, dan `import_mlq_from_json`.
+* **Fitur Tambahan OS**: `MLQScheduler::simulate`, `render_gantt_chart`, `render_metrics_table`, `export_mlq_to_json`,
+  `export_simulation_to_json`, dan `import_mlq_from_json`.
 
 ### Fitur Modern C++23 yang Digunakan
 
-* `std::print` / `std::println` dan kustomisasi `std::formatter` (`parse()` dengan specifier `{:s}`, `{:d}`, `{:v}`, serta `std::format_kind<T> = std::range_format::disabled`).
+* `std::print` / `std::println` dan kustomisasi `std::formatter` (`parse()` dengan specifier `{:s}`, `{:d}`, `{:v}`,
+  serta `std::format_kind<T> = std::range_format::disabled`).
 * `std::expected<T, E>` untuk penanganan error eksplisit tanpa exception pada operasi MLL dan JSON I/O.
-* `std::optional`, `std::string_view`, `std::unique_ptr` (dengan destruktor iteratif anti-*stack overflow*), `[[nodiscard]]`, `constexpr`, dan `std::ranges`.
+* `std::optional`, `std::string_view`, `std::unique_ptr` (dengan destruktor iteratif anti-*stack overflow*),
+  `[[nodiscard]]`, `constexpr`, dan `std::ranges`.
 
 ### Cara Build & Menjalankan
 
@@ -104,7 +118,8 @@ ctest --preset mingw-debug --output-on-failure
 
 ### A. Output Pengujian Otomatis (`ctest --preset mingw-debug`)
 
-Seluruh **16/16** unit test pada suite `ProcessControlBlockTest`, `ReadyQueueTest`, `MultiLevelQueueTest`, `MLQSchedulerTest`, dan `JsonSerializerTest` lulus dalam `0.26s` tanpa warning (`-Wall -Wextra -Wpedantic`).
+Seluruh **16/16** unit test pada suite `ProcessControlBlockTest`, `ReadyQueueTest`, `MultiLevelQueueTest`,
+`MLQSchedulerTest`, dan `JsonSerializerTest` lulus dalam `0.26s` tanpa warning (`-Wall -Wextra -Wpedantic`).
 
 ### B. Output Pengujian Manual (`tubes.exe --demo`)
 
@@ -156,57 +171,74 @@ Summary:
 
 **3. Verifikasi Operasi Delete & Round-Trip JSON:**
 
-* `export_simulation_to_json` → `output/mlq_simulation_report.json` dan `import_mlq_from_json` berhasil memulihkan `4 level, 7 proses` secara identik.
-* Setelah `dequeue_process(1)` (`init_daemon`), `terminate_process("Batch Process", "backup_worker")`, dan `remove_queue_level(4)` (`Background Process`), struktur akhir menyisakan 3 level dengan 4 proses secara konsisten tanpa *memory leak*.
+* `export_simulation_to_json` → `output/mlq_simulation_report.json` dan `import_mlq_from_json` berhasil memulihkan
+  `4 level, 7 proses` secara identik.
+* Setelah `dequeue_process(1)` (`init_daemon`), `terminate_process("Batch Process", "backup_worker")`, dan
+  `remove_queue_level(4)` (`Background Process`), struktur akhir menyisakan 3 level dengan 4 proses secara konsisten
+  tanpa *memory leak*.
 
 ### C. Analisis Hasil
 
-1. **Prioritas Tetap Antar-Level**: Meskipun `log_archiver` (P3) tiba pada `t = 0`, CPU tetap memprioritaskan seluruh proses pada `System Process` (`t = 0..7`) dan `Interactive Process` (`t = 7..18`). Hal ini memastikan *response time* sangat rendah pada proses sistem (`RT = 0` dan `1`).
-2. **Penjadwalan Intra-Level**: Pada P1 (`q = 2`) dan P2 (`q = 4`), proses bergantian secara adil sesuai Round Robin sehingga menghasilkan `10` context switch. Pada P3 (`FCFS`), `log_archiver` dan `backup_worker` berjalan hingga selesai tanpa preemption internal.
-3. **Risiko Starvation pada MLQ Klasik**: Terlihat jelas bahwa *waiting time* meningkat signifikan di level rendah (`WT = 18..23` pada P3 & P4). Jika proses P1 terus datang, proses P3/P4 berpotensi mengalami *starvation*—fenomena klasik MLQ yang menjadi motivasi pengembangan *Multi-Level Feedback Queue (MLFQ)* atau mekanisme *aging*.
+1. **Prioritas Tetap Antar-Level**: Meskipun `log_archiver` (P3) tiba pada `t = 0`, CPU tetap memprioritaskan seluruh
+   proses pada `System Process` (`t = 0..7`) dan `Interactive Process` (`t = 7..18`). Hal ini memastikan *response time*
+   sangat rendah pada proses sistem (`RT = 0` dan `1`).
+2. **Penjadwalan Intra-Level**: Pada P1 (`q = 2`) dan P2 (`q = 4`), proses bergantian secara adil sesuai Round Robin
+   sehingga menghasilkan `10` context switch. Pada P3 (`FCFS`), `log_archiver` dan `backup_worker` berjalan hingga
+   selesai tanpa preemption internal.
+3. **Risiko Starvation pada MLQ Klasik**: Terlihat jelas bahwa *waiting time* meningkat signifikan di level rendah
+   (`WT = 18..23` pada P3 & P4). Jika proses P1 terus datang, proses P3/P4 berpotensi mengalami *starvation*—fenomena
+   klasik MLQ yang menjadi motivasi pengembangan *Multi-Level Feedback Queue (MLFQ)* atau mekanisme *aging*.
 
 ---
 
 ## 4. Tabel Kompleksitas Algoritma
 
 Notasi variabel:
+
 * $p$ = jumlah Parent (`PriorityQueueLevel`)
 * $m$ = jumlah Child (`ProcessControlBlock`) pada satu level tertentu
 * $N = \sum_{i=1}^{p} m_i$ = total seluruh proses pada struktur MLQ
 * $T$ = total satuan waktu (*ticks*) eksekusi simulasi CPU
 
-| Kategori | Operasi / Method | Kompleksitas Waktu | Kompleksitas Ruang | Keterangan |
-|---|---|---:|---:|---|
-| **ADT Queue** | `ReadyQueue::enqueue` | $\mathcal{O}(1)$ | $\mathcal{O}(1)$ | Insert langsung melalui observer pointer `tail_` |
-| | `ReadyQueue::dequeue` | $\mathcal{O}(1)$ | $\mathcal{O}(1)$ | Pop langsung dari `head_` |
-| | `ReadyQueue::find_process` / `extract_process` | $\mathcal{O}(m)$ | $\mathcal{O}(1)$ | Traversal linear singly linked list child |
-| | `ReadyQueue::clear` (destruktor iteratif) | $\mathcal{O}(m)$ | $\mathcal{O}(1)$ | Dealokasi iteratif (tanpa *call-stack recursion*) |
-| **MLL Parent** | `add_queue_level` | $\mathcal{O}(p)$ | $\mathcal{O}(1)$ | Cek duplikasi + penyisipan terurut prioritas |
-| | `remove_queue_level` | $\mathcal{O}(p + m)$ | $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + *cascade clear* child $\mathcal{O}(m)$ |
-| | `find_queue_level` | $\mathcal{O}(p)$ | $\mathcal{O}(1)$ | Pencarian linear berdasarkan prioritas atau nama |
-| | `print_queue_levels` | $\mathcal{O}(p)$ | $\mathcal{O}(1)$ | Traversal seluruh parent node |
-| **MLL Child** | `enqueue_process` | $\mathcal{O}(p + N)$ | $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + validasi keunikan PID global $\mathcal{O}(N)$ + enqueue $\mathcal{O}(1)$ |
-| | `dequeue_process` | $\mathcal{O}(p)$ | $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + dequeue FIFO $\mathcal{O}(1)$ |
-| | `terminate_process` | $\mathcal{O}(p + m)$ | $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + hapus child spesifik $\mathcal{O}(m)$ |
-| | `find_process_in_level` | $\mathcal{O}(p + m)$ | $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + cari child lokal $\mathcal{O}(m)$ |
-| | `locate_process` (global) | $\mathcal{O}(p + N)$ | $\mathcal{O}(1)$ | Traversal seluruh level hingga PID/nama ditemukan |
-| | `print_level_processes` | $\mathcal{O}(p + m)$ | $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + cetak seluruh child $\mathcal{O}(m)$ |
-| **MLL Print** | `print_all` / `std::format("{}", mlq)` | $\mathcal{O}(p + N)$ | $\mathcal{O}(p + N)$ | Kunjungi setiap parent dan child tepat satu kali |
-| **Fitur OS** | `MLQScheduler::simulate` | $\mathcal{O}(N \log N + T \cdot p)$ | $\mathcal{O}(p + N + T)$ | Sorting arrival + simulasi tick-by-tick (SJF menambah $\mathcal{O}(m)$ saat dispatch) |
-| | `export_simulation_to_json` | $\mathcal{O}(p + N + G)$ | $\mathcal{O}(p + N + G)$ | $G$ = jumlah segmen GANTT Chart |
-| | `import_mlq_from_json` | $\mathcal{O}(p^2 + N^2)$ | $\mathcal{O}(p + N)$ | Validasi ulang keunikan prioritas & PID tiap entri |
+| Kategori       | Operasi / Method                               |                  Kompleksitas Waktu |       Kompleksitas Ruang | Keterangan                                                                                              |
+|----------------|------------------------------------------------|------------------------------------:|-------------------------:|---------------------------------------------------------------------------------------------------------|
+| **ADT Queue**  | `ReadyQueue::enqueue`                          |                    $\mathcal{O}(1)$ |         $\mathcal{O}(1)$ | Insert langsung melalui observer pointer `tail_`                                                        |
+|                | `ReadyQueue::dequeue`                          |                    $\mathcal{O}(1)$ |         $\mathcal{O}(1)$ | Pop langsung dari `head_`                                                                               |
+|                | `ReadyQueue::find_process` / `extract_process` |                    $\mathcal{O}(m)$ |         $\mathcal{O}(1)$ | Traversal linear singly linked list child                                                               |
+|                | `ReadyQueue::clear` (destruktor iteratif)      |                    $\mathcal{O}(m)$ |         $\mathcal{O}(1)$ | Dealokasi iteratif (tanpa *call-stack recursion*)                                                       |
+| **MLL Parent** | `add_queue_level`                              |                    $\mathcal{O}(p)$ |         $\mathcal{O}(1)$ | Cek duplikasi + penyisipan terurut prioritas                                                            |
+|                | `remove_queue_level`                           |                $\mathcal{O}(p + m)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + *cascade clear* child $\mathcal{O}(m)$                                   |
+|                | `find_queue_level`                             |                    $\mathcal{O}(p)$ |         $\mathcal{O}(1)$ | Pencarian linear berdasarkan prioritas atau nama                                                        |
+|                | `print_queue_levels`                           |                    $\mathcal{O}(p)$ |         $\mathcal{O}(1)$ | Traversal seluruh parent node                                                                           |
+| **MLL Child**  | `enqueue_process`                              |                $\mathcal{O}(p + N)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + validasi keunikan PID global $\mathcal{O}(N)$ + enqueue $\mathcal{O}(1)$ |
+|                | `dequeue_process`                              |                    $\mathcal{O}(p)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + dequeue FIFO $\mathcal{O}(1)$                                            |
+|                | `terminate_process`                            |                $\mathcal{O}(p + m)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + hapus child spesifik $\mathcal{O}(m)$                                    |
+|                | `find_process_in_level`                        |                $\mathcal{O}(p + m)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + cari child lokal $\mathcal{O}(m)$                                        |
+|                | `locate_process` (global)                      |                $\mathcal{O}(p + N)$ |         $\mathcal{O}(1)$ | Traversal seluruh level hingga PID/nama ditemukan                                                       |
+|                | `print_level_processes`                        |                $\mathcal{O}(p + m)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + cetak seluruh child $\mathcal{O}(m)$                                     |
+| **MLL Print**  | `print_all` / `std::format("{}", mlq)`         |                $\mathcal{O}(p + N)$ |     $\mathcal{O}(p + N)$ | Kunjungi setiap parent dan child tepat satu kali                                                        |
+| **Fitur OS**   | `MLQScheduler::simulate`                       | $\mathcal{O}(N \log N + T \cdot p)$ | $\mathcal{O}(p + N + T)$ | Sorting arrival + simulasi tick-by-tick (SJF menambah $\mathcal{O}(m)$ saat dispatch)                   |
+|                | `export_simulation_to_json`                    |            $\mathcal{O}(p + N + G)$ | $\mathcal{O}(p + N + G)$ | $G$ = jumlah segmen GANTT Chart                                                                         |
+|                | `import_mlq_from_json`                         |            $\mathcal{O}(p^2 + N^2)$ |     $\mathcal{O}(p + N)$ | Validasi ulang keunikan prioritas & PID tiap entri                                                      |
 
 ---
 
 ## 5. Kesimpulan
 
-1. Struktur data **Multi Linked List (MLL)** secara alami merepresentasikan arsitektur **Multi-Level Queue (MLQ) CPU Scheduling**, di mana *parent list* menjaga hierarki prioritas dan *child list* mengimplementasikan ADT Queue berbasis Linked List dengan operasi FIFO $\mathcal{O}(1)$.
-2. Penggunaan **C++23** (`std::unique_ptr`, `std::expected`, `std::optional`, `std::formatter`, `std::println`, dan `std::ranges`) menghasilkan implementasi yang aman dari *memory leak*, ekspresif, serta tervalidasi ketat melalui 16 unit test otomatis GoogleTest.
-3. Penambahan fitur simulator MLQ, visualisasi GANTT Chart, kalkulasi metrik OS, serta Export/Import JSON memperlihatkan langsung cara kerja dan *trade-off* (responsivitas tinggi vs potensi *starvation*) dari MLQ dalam Sistem Operasi nyata.
+1. Struktur data **Multi Linked List (MLL)** secara alami merepresentasikan arsitektur **Multi-Level Queue (MLQ) CPU
+   Scheduling**, di mana *parent list* menjaga hierarki prioritas dan *child list* mengimplementasikan ADT Queue
+   berbasis Linked List dengan operasi FIFO $\mathcal{O}(1)$.
+2. Penggunaan **C++23** (`std::unique_ptr`, `std::expected`, `std::optional`, `std::formatter`, `std::println`, dan
+   `std::ranges`) menghasilkan implementasi yang aman dari *memory leak*, ekspresif, serta tervalidasi ketat melalui 16
+   unit test otomatis GoogleTest.
+3. Penambahan fitur simulator MLQ, visualisasi GANTT Chart, kalkulasi metrik OS, serta Export/Import JSON memperlihatkan
+   langsung cara kerja dan *trade-off* (responsivitas tinggi vs potensi *starvation*) dari MLQ dalam Sistem Operasi
+   nyata.
 
 ---
 
 ## Referensi
 
-* GeeksforGeeks — *Multilevel Queue (MLQ) CPU Scheduling*: https://www.geeksforgeeks.org/operating-systems/multilevel-queue-mlq-cpu-scheduling/
+* GeeksforGeeks — *Multilevel Queue (MLQ) CPU
+  Scheduling*: https://www.geeksforgeeks.org/operating-systems/multilevel-queue-mlq-cpu-scheduling/
 * GitHub Reference — *OS Scheduling Algorithms*: https://github.com/mayank9804/OS-scheduling-algorithms
