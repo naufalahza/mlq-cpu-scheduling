@@ -123,16 +123,16 @@ namespace mlq
         [[nodiscard]] ProcessControlBlock* back() noexcept;
         [[nodiscard]] const ProcessControlBlock* back() const noexcept;
 
-        [[nodiscard]] std::optional<ProcessControlBlock> extract_process(int pid);
+        [[nodiscard]] std::optional<ProcessControlBlock> extract_process(ProcessId pid);
         [[nodiscard]] std::optional<ProcessControlBlock> extract_process(std::string_view name);
-        bool remove_process(int pid);
+        bool remove_process(ProcessId pid);
         bool remove_process(std::string_view name);
 
-        [[nodiscard]] ProcessControlBlock* find_process(int pid) noexcept;
-        [[nodiscard]] const ProcessControlBlock* find_process(int pid) const noexcept;
+        [[nodiscard]] ProcessControlBlock* find_process(ProcessId pid) noexcept;
+        [[nodiscard]] const ProcessControlBlock* find_process(ProcessId pid) const noexcept;
         [[nodiscard]] ProcessControlBlock* find_process(std::string_view name) noexcept;
         [[nodiscard]] const ProcessControlBlock* find_process(std::string_view name) const noexcept;
-        [[nodiscard]] bool contains_pid(int pid) const noexcept;
+        [[nodiscard]] bool contains_pid(ProcessId pid) const noexcept;
 
         [[nodiscard]] bool empty() const noexcept { return size_ == 0; }
         [[nodiscard]] std::size_t size() const noexcept { return size_; }

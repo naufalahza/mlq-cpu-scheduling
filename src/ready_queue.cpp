@@ -71,7 +71,7 @@ namespace mlq
             return std::nullopt;
         }
 
-        auto removed = std::move(head_);
+        const auto removed = std::move(head_);
         head_ = std::move(removed->next);
         if (!head_)
         {
@@ -101,7 +101,7 @@ namespace mlq
         return tail_ ? &tail_->pcb : nullptr;
     }
 
-    std::optional<ProcessControlBlock> ReadyQueue::extract_process(int pid)
+    std::optional<ProcessControlBlock> ReadyQueue::extract_process(const ProcessId pid)
     {
         ProcessNode* prev = nullptr;
         ProcessNode* curr = head_.get();
@@ -138,7 +138,7 @@ namespace mlq
         return std::nullopt;
     }
 
-    std::optional<ProcessControlBlock> ReadyQueue::extract_process(std::string_view name)
+    std::optional<ProcessControlBlock> ReadyQueue::extract_process(const std::string_view name)
     {
         ProcessNode* prev = nullptr;
         ProcessNode* curr = head_.get();
@@ -175,17 +175,17 @@ namespace mlq
         return std::nullopt;
     }
 
-    bool ReadyQueue::remove_process(int pid)
+    bool ReadyQueue::remove_process(const ProcessId pid)
     {
         return extract_process(pid).has_value();
     }
 
-    bool ReadyQueue::remove_process(std::string_view name)
+    bool ReadyQueue::remove_process(const std::string_view name)
     {
         return extract_process(name).has_value();
     }
 
-    ProcessControlBlock* ReadyQueue::find_process(int pid) noexcept
+    ProcessControlBlock* ReadyQueue::find_process(const ProcessId pid) noexcept
     {
         for (ProcessNode* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -197,7 +197,7 @@ namespace mlq
         return nullptr;
     }
 
-    const ProcessControlBlock* ReadyQueue::find_process(int pid) const noexcept
+    const ProcessControlBlock* ReadyQueue::find_process(const ProcessId pid) const noexcept
     {
         for (const ProcessNode* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -209,7 +209,7 @@ namespace mlq
         return nullptr;
     }
 
-    ProcessControlBlock* ReadyQueue::find_process(std::string_view name) noexcept
+    ProcessControlBlock* ReadyQueue::find_process(const std::string_view name) noexcept
     {
         for (ProcessNode* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -221,7 +221,7 @@ namespace mlq
         return nullptr;
     }
 
-    const ProcessControlBlock* ReadyQueue::find_process(std::string_view name) const noexcept
+    const ProcessControlBlock* ReadyQueue::find_process(const std::string_view name) const noexcept
     {
         for (const ProcessNode* curr = head_.get(); curr != nullptr; curr = curr->next.get())
         {
@@ -233,7 +233,7 @@ namespace mlq
         return nullptr;
     }
 
-    bool ReadyQueue::contains_pid(int pid) const noexcept
+    bool ReadyQueue::contains_pid(const ProcessId pid) const noexcept
     {
         return find_process(pid) != nullptr;
     }
