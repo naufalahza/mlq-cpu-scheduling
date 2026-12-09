@@ -10,17 +10,20 @@
 
 namespace mlq
 {
+    using GanttStartTime = std::int64_t;
+    using GanttEndTime = std::int64_t;
+
     struct GanttSegment
     {
-        int pid{-1};
-        std::string process_name;
-        int level_priority{0};
-        std::string level_name;
-        int start_time{0};
-        int end_time{0};
+        ProcessId pid{-1};
+        ProcessName process_name;
+        LevelPriority level_priority{0};
+        LevelName level_name;
+        GanttStartTime start_time{0};
+        GanttEndTime end_time{0};
 
         [[nodiscard]] bool is_idle() const noexcept { return pid < 0; }
-        [[nodiscard]] int duration() const noexcept { return end_time - start_time; }
+        [[nodiscard]] auto duration() const noexcept { return end_time - start_time; }
         [[nodiscard]] bool operator==(const GanttSegment&) const = default;
     };
 

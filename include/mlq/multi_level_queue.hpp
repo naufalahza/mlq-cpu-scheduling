@@ -53,14 +53,14 @@ namespace mlq
         return "Unknown MLQ error";
     }
 
-    using Priority = std::int8_t;
+    using LevelPriority = std::int8_t;
     using LevelName = std::string;
 
     using LevelTimeQuantum = std::optional<std::int64_t>;
 
     struct PriorityQueueLevel
     {
-        Priority priority{1};
+        LevelPriority priority{1};
         LevelName name;
         SchedulingPolicy policy{SchedulingPolicy::FCFS};
         LevelTimeQuantum time_quantum;
@@ -151,7 +151,7 @@ namespace mlq
             {
             }
 
-            explicit ConstIterator(Iterator it) noexcept : current_(it.current_)
+            explicit ConstIterator(const Iterator it) noexcept : current_(it.current_)
             {
             }
 

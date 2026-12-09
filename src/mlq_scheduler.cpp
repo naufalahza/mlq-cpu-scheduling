@@ -44,12 +44,12 @@ namespace mlq
         };
 
         void append_gantt_segment(std::vector<GanttSegment>& chart,
-                                  int pid,
-                                  std::string_view process_name,
-                                  int level_priority,
-                                  std::string_view level_name,
-                                  int start_time,
-                                  int end_time)
+                                  const ProcessId pid,
+                                  const std::string_view process_name,
+                                  const LevelPriority level_priority,
+                                  const std::string_view level_name,
+                                  const std::int64_t start_time,
+                                  const std::int64_t end_time)
         {
             if (start_time >= end_time)
             {
