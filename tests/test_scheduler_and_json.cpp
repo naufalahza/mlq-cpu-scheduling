@@ -192,3 +192,13 @@ TEST(JsonSerializerTest, InvalidJsonProducesDescriptiveErrors) {
     };
     EXPECT_FALSE(from_json(dup_pid).has_value());
 }
+
+TEST(MLQSchedulerTest, EmptyMlqReturnsEmptyResult) {
+    MultiLevelQueue empty_mlq;
+    const auto res = MLQScheduler::simulate(empty_mlq);
+    EXPECT_TRUE(res.gantt_chart.empty());
+    EXPECT_TRUE(res.completed_processes.empty());
+    EXPECT_EQ(res.metrics.total_time, 0);
+    EXPECT_DOUBLE_EQ(res.metrics.cpu_utilization_percent, 0.0);
+}
+
