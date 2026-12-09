@@ -10,277 +10,305 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <string>
 #include <string_view>
 
-namespace mlq {
+namespace mlq
+{
+    enum class MlqError
+    {
+        DuplicatePriority,
+        DuplicateLevelName,
+        DuplicateProcessId,
+        InvalidPriority,
+        InvalidLevelName,
+        InvalidQuantum,
+        InvalidProcessId,
+        InvalidProcessName,
+        InvalidArrivalTime,
+        InvalidBurstTime,
+        LevelNotFound,
+        ProcessNotFound,
+        QueueEmpty
+    };
 
-enum class MlqError {
-    DuplicatePriority,
-    DuplicateLevelName,
-    DuplicateProcessId,
-    InvalidPriority,
-    InvalidLevelName,
-    InvalidQuantum,
-    InvalidProcessId,
-    InvalidProcessName,
-    InvalidArrivalTime,
-    InvalidBurstTime,
-    LevelNotFound,
-    ProcessNotFound,
-    QueueEmpty
-};
-
-[[nodiscard]] constexpr std::string_view to_string(MlqError error) noexcept {
-    switch (error) {
-        case MlqError::DuplicatePriority:  return "Queue level priority already exists";
+    [[nodiscard]] constexpr std::string_view to_string(MlqError error) noexcept
+    {
+        switch (error)
+        {
+        case MlqError::DuplicatePriority: return "Queue level priority already exists";
         case MlqError::DuplicateLevelName: return "Queue level name already exists";
         case MlqError::DuplicateProcessId: return "Process ID already exists in MLQ";
-        case MlqError::InvalidPriority:    return "Queue level priority must be >= 1";
-        case MlqError::InvalidLevelName:   return "Queue level name must not be empty";
-        case MlqError::InvalidQuantum:     return "Round Robin policy requires time quantum > 0";
-        case MlqError::InvalidProcessId:   return "Process ID must be > 0";
+        case MlqError::InvalidPriority: return "Queue level priority must be >= 1";
+        case MlqError::InvalidLevelName: return "Queue level name must not be empty";
+        case MlqError::InvalidQuantum: return "Round Robin policy requires time quantum > 0";
+        case MlqError::InvalidProcessId: return "Process ID must be > 0";
         case MlqError::InvalidProcessName: return "Process name must not be empty";
         case MlqError::InvalidArrivalTime: return "Arrival time must be >= 0";
-        case MlqError::InvalidBurstTime:   return "Burst time must be > 0";
-        case MlqError::LevelNotFound:      return "Queue level not found";
-        case MlqError::ProcessNotFound:    return "Process not found";
-        case MlqError::QueueEmpty:         return "Ready queue is empty";
+        case MlqError::InvalidBurstTime: return "Burst time must be > 0";
+        case MlqError::LevelNotFound: return "Queue level not found";
+        case MlqError::ProcessNotFound: return "Process not found";
+        case MlqError::QueueEmpty: return "Ready queue is empty";
+        }
+        return "Unknown MLQ error";
     }
-    return "Unknown MLQ error";
-}
 
-struct PriorityQueueLevel {
-    int priority{1};  // Smaller number = higher scheduling priority (1 = highest)
-    std::string name;
-    SchedulingPolicy policy{SchedulingPolicy::FCFS};
-    std::optional<int> time_quantum;
-    ReadyQueue ready_queue;
-    std::unique_ptr<PriorityQueueLevel> next{nullptr};
+    struct PriorityQueueLevel
+    {
+        int priority{1};
+        std::string name;
+        SchedulingPolicy policy{SchedulingPolicy::FCFS};
+        std::optional<int> time_quantum;
+        ReadyQueue ready_queue;
+        std::unique_ptr<PriorityQueueLevel> next{nullptr};
 
-    PriorityQueueLevel(int priority_val,
-                       std::string name_val,
-                       SchedulingPolicy policy_val,
-                       std::optional<int> quantum_val = std::nullopt)
-        : priority(priority_val),
-          name(std::move(name_val)),
-          policy(policy_val),
-          time_quantum(quantum_val) {}
-};
-
-struct ProcessLocation {
-    int level_priority{0};
-    std::string level_name;
-    ProcessControlBlock* pcb{nullptr};
-};
-
-struct ConstProcessLocation {
-    int level_priority{0};
-    std::string level_name;
-    const ProcessControlBlock* pcb{nullptr};
-};
-
-// Multi Linked List (MLL) representing a Multi-Level Queue (MLQ) CPU Scheduling structure:
-// - Parent list: sorted singly linked list of PriorityQueueLevel nodes (owned via std::unique_ptr)
-// - Child list: each parent owns a ReadyQueue (ADT Queue based on singly linked list)
-class MultiLevelQueue {
-public:
-    class ConstIterator;
-
-    class Iterator {
-    public:
-        using iterator_category = std::forward_iterator_tag;
-        using difference_type   = std::ptrdiff_t;
-        using value_type        = PriorityQueueLevel;
-        using pointer           = PriorityQueueLevel*;
-        using reference         = PriorityQueueLevel&;
-
-        Iterator() noexcept = default;
-        explicit Iterator(PriorityQueueLevel* node) noexcept : current_(node) {}
-
-        [[nodiscard]] reference operator*() const noexcept { return *current_; }
-        [[nodiscard]] pointer operator->() const noexcept { return current_; }
-
-        Iterator& operator++() noexcept {
-            current_ = current_->next.get();
-            return *this;
+        PriorityQueueLevel(int priority_val,
+                           std::string name_val,
+                           SchedulingPolicy policy_val,
+                           std::optional<int> quantum_val = std::nullopt)
+            : priority(priority_val),
+              name(std::move(name_val)),
+              policy(policy_val),
+              time_quantum(quantum_val)
+        {
         }
-
-        Iterator operator++(int) noexcept {
-            Iterator temp = *this;
-            ++(*this);
-            return temp;
-        }
-
-        [[nodiscard]] bool operator==(const Iterator& other) const noexcept = default;
-
-    private:
-        friend class ConstIterator;
-        PriorityQueueLevel* current_{nullptr};
     };
 
-    class ConstIterator {
-    public:
-        using iterator_category = std::forward_iterator_tag;
-        using difference_type   = std::ptrdiff_t;
-        using value_type        = PriorityQueueLevel;
-        using pointer           = const PriorityQueueLevel*;
-        using reference         = const PriorityQueueLevel&;
-
-        ConstIterator() noexcept = default;
-        explicit ConstIterator(const PriorityQueueLevel* node) noexcept : current_(node) {}
-        ConstIterator(Iterator it) noexcept : current_(it.current_) {}
-
-        [[nodiscard]] reference operator*() const noexcept { return *current_; }
-        [[nodiscard]] pointer operator->() const noexcept { return current_; }
-
-        ConstIterator& operator++() noexcept {
-            current_ = current_->next.get();
-            return *this;
-        }
-
-        ConstIterator operator++(int) noexcept {
-            ConstIterator temp = *this;
-            ++(*this);
-            return temp;
-        }
-
-        [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept = default;
-
-    private:
-        const PriorityQueueLevel* current_{nullptr};
+    struct ProcessLocation
+    {
+        int level_priority{0};
+        std::string level_name;
+        ProcessControlBlock* pcb{nullptr};
     };
 
-    MultiLevelQueue() noexcept = default;
-    ~MultiLevelQueue() noexcept;
+    struct ConstProcessLocation
+    {
+        int level_priority{0};
+        std::string level_name;
+        const ProcessControlBlock* pcb{nullptr};
+    };
 
-    MultiLevelQueue(const MultiLevelQueue& other);
-    MultiLevelQueue& operator=(const MultiLevelQueue& other);
+    class MultiLevelQueue
+    {
+    public:
+        class ConstIterator;
 
-    MultiLevelQueue(MultiLevelQueue&& other) noexcept;
-    MultiLevelQueue& operator=(MultiLevelQueue&& other) noexcept;
+        class Iterator
+        {
+        public:
+            using iterator_category = std::forward_iterator_tag;
+            using difference_type = std::ptrdiff_t;
+            using value_type = PriorityQueueLevel;
+            using pointer = PriorityQueueLevel*;
+            using reference = PriorityQueueLevel&;
 
-    // A. Parent operations (Queue Level)
-    [[nodiscard]] std::expected<void, MlqError> add_queue_level(
-        int priority,
-        std::string name,
-        SchedulingPolicy policy = SchedulingPolicy::FCFS,
-        std::optional<int> time_quantum = std::nullopt);
+            Iterator() noexcept = default;
 
-    [[nodiscard]] std::expected<void, MlqError> remove_queue_level(int priority);
-    [[nodiscard]] std::expected<void, MlqError> remove_queue_level(std::string_view name);
+            explicit Iterator(PriorityQueueLevel* node) noexcept : current_(node)
+            {
+            }
 
-    [[nodiscard]] PriorityQueueLevel* find_queue_level(int priority) noexcept;
-    [[nodiscard]] const PriorityQueueLevel* find_queue_level(int priority) const noexcept;
-    [[nodiscard]] PriorityQueueLevel* find_queue_level(std::string_view name) noexcept;
-    [[nodiscard]] const PriorityQueueLevel* find_queue_level(std::string_view name) const noexcept;
+            [[nodiscard]] reference operator*() const noexcept { return *current_; }
+            [[nodiscard]] pointer operator->() const noexcept { return current_; }
 
-    void print_queue_levels(std::FILE* out = stdout) const;
+            Iterator& operator++() noexcept
+            {
+                current_ = current_->next.get();
+                return *this;
+            }
 
-    // B. Child operations (Process / PCB)
-    [[nodiscard]] std::expected<void, MlqError> enqueue_process(int level_priority, ProcessControlBlock pcb);
-    [[nodiscard]] std::expected<void, MlqError> enqueue_process(std::string_view level_name, ProcessControlBlock pcb);
+            Iterator operator++(int) noexcept
+            {
+                Iterator temp = *this;
+                ++(*this);
+                return temp;
+            }
 
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(int level_priority);
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(std::string_view level_name);
+            [[nodiscard]] bool operator==(const Iterator& other) const noexcept = default;
 
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(int level_priority, int pid);
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(int level_priority,
-                                                                                 std::string_view process_name);
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(std::string_view level_name, int pid);
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(std::string_view level_name,
-                                                                                 std::string_view process_name);
+        private:
+            friend class ConstIterator;
+            PriorityQueueLevel* current_{nullptr};
+        };
 
-    [[nodiscard]] ProcessControlBlock* find_process_in_level(int level_priority, int pid) noexcept;
-    [[nodiscard]] const ProcessControlBlock* find_process_in_level(int level_priority, int pid) const noexcept;
-    [[nodiscard]] ProcessControlBlock* find_process_in_level(int level_priority,
-                                                             std::string_view process_name) noexcept;
-    [[nodiscard]] const ProcessControlBlock* find_process_in_level(int level_priority,
-                                                                   std::string_view process_name) const noexcept;
-    [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name, int pid) noexcept;
-    [[nodiscard]] const ProcessControlBlock* find_process_in_level(std::string_view level_name,
-                                                                   int pid) const noexcept;
-    [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name,
-                                                             std::string_view process_name) noexcept;
-    [[nodiscard]] const ProcessControlBlock* find_process_in_level(std::string_view level_name,
-                                                                   std::string_view process_name) const noexcept;
+        class ConstIterator
+        {
+        public:
+            using iterator_category = std::forward_iterator_tag;
+            using difference_type = std::ptrdiff_t;
+            using value_type = PriorityQueueLevel;
+            using pointer = const PriorityQueueLevel*;
+            using reference = const PriorityQueueLevel&;
 
-    [[nodiscard]] std::optional<ProcessLocation> locate_process(int pid) noexcept;
-    [[nodiscard]] std::optional<ConstProcessLocation> locate_process(int pid) const noexcept;
-    [[nodiscard]] std::optional<ProcessLocation> locate_process(std::string_view process_name) noexcept;
-    [[nodiscard]] std::optional<ConstProcessLocation> locate_process(std::string_view process_name) const noexcept;
+            ConstIterator() noexcept = default;
 
-    [[nodiscard]] std::expected<void, MlqError> print_level_processes(int level_priority,
-                                                                      std::FILE* out = stdout) const;
-    [[nodiscard]] std::expected<void, MlqError> print_level_processes(std::string_view level_name,
-                                                                      std::FILE* out = stdout) const;
+            explicit ConstIterator(const PriorityQueueLevel* node) noexcept : current_(node)
+            {
+            }
 
-    // C. Full print & capacity helpers
-    void print_all(std::FILE* out = stdout) const;
+            ConstIterator(Iterator it) noexcept : current_(it.current_)
+            {
+            }
 
-    [[nodiscard]] bool empty() const noexcept { return level_count_ == 0; }
-    [[nodiscard]] std::size_t level_count() const noexcept { return level_count_; }
-    [[nodiscard]] std::size_t total_process_count() const noexcept;
-    void clear() noexcept;
+            [[nodiscard]] reference operator*() const noexcept { return *current_; }
+            [[nodiscard]] pointer operator->() const noexcept { return current_; }
 
-    // Forward iteration over PriorityQueueLevel nodes
-    [[nodiscard]] Iterator begin() noexcept { return Iterator(head_.get()); }
-    [[nodiscard]] Iterator end() noexcept { return Iterator(nullptr); }
-    [[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(head_.get()); }
-    [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); }
-    [[nodiscard]] ConstIterator cbegin() const noexcept { return ConstIterator(head_.get()); }
-    [[nodiscard]] ConstIterator cend() const noexcept { return ConstIterator(nullptr); }
+            ConstIterator& operator++() noexcept
+            {
+                current_ = current_->next.get();
+                return *this;
+            }
 
-private:
-    [[nodiscard]] std::expected<void, MlqError> enqueue_into_level(PriorityQueueLevel* level,
-                                                                   ProcessControlBlock pcb);
-    [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_from_level(PriorityQueueLevel* level);
+            ConstIterator operator++(int) noexcept
+            {
+                ConstIterator temp = *this;
+                ++(*this);
+                return temp;
+            }
 
-    std::unique_ptr<PriorityQueueLevel> head_{nullptr};
-    std::size_t level_count_{0};
-};
+            [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept = default;
 
-}  // namespace mlq
+        private:
+            const PriorityQueueLevel* current_{nullptr};
+        };
+
+        MultiLevelQueue() noexcept = default;
+        ~MultiLevelQueue() noexcept;
+
+        MultiLevelQueue(const MultiLevelQueue& other);
+        MultiLevelQueue& operator=(const MultiLevelQueue& other);
+
+        MultiLevelQueue(MultiLevelQueue&& other) noexcept;
+        MultiLevelQueue& operator=(MultiLevelQueue&& other) noexcept;
+
+        [[nodiscard]] std::expected<void, MlqError> add_queue_level(
+            int priority,
+            std::string name,
+            SchedulingPolicy policy = SchedulingPolicy::FCFS,
+            std::optional<int> time_quantum = std::nullopt);
+
+        [[nodiscard]] std::expected<void, MlqError> remove_queue_level(int priority);
+        [[nodiscard]] std::expected<void, MlqError> remove_queue_level(std::string_view name);
+
+        [[nodiscard]] PriorityQueueLevel* find_queue_level(int priority) noexcept;
+        [[nodiscard]] const PriorityQueueLevel* find_queue_level(int priority) const noexcept;
+        [[nodiscard]] PriorityQueueLevel* find_queue_level(std::string_view name) noexcept;
+        [[nodiscard]] const PriorityQueueLevel* find_queue_level(std::string_view name) const noexcept;
+
+        void print_queue_levels(std::FILE* out = stdout) const;
+
+        [[nodiscard]] std::expected<void, MlqError> enqueue_process(int level_priority, ProcessControlBlock pcb);
+        [[nodiscard]] std::expected<void, MlqError> enqueue_process(std::string_view level_name,
+                                                                    ProcessControlBlock pcb);
+
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(int level_priority);
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> dequeue_process(std::string_view level_name);
+
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(int level_priority, int pid);
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(int level_priority,
+            std::string_view process_name);
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(
+            std::string_view level_name, int pid);
+        [[nodiscard]] std::expected<ProcessControlBlock, MlqError> terminate_process(std::string_view level_name,
+            std::string_view process_name);
+
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(int level_priority, int pid) noexcept;
+        [[nodiscard]] const ProcessControlBlock* find_process_in_level(int level_priority, int pid) const noexcept;
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(int level_priority,
+                                                                 std::string_view process_name) noexcept;
+        [[nodiscard]] const ProcessControlBlock* find_process_in_level(int level_priority,
+                                                                       std::string_view process_name) const noexcept;
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name, int pid) noexcept;
+        [[nodiscard]] const ProcessControlBlock* find_process_in_level(std::string_view level_name,
+                                                                       int pid) const noexcept;
+        [[nodiscard]] ProcessControlBlock* find_process_in_level(std::string_view level_name,
+                                                                 std::string_view process_name) noexcept;
+        [[nodiscard]] const ProcessControlBlock* find_process_in_level(std::string_view level_name,
+                                                                       std::string_view process_name) const noexcept;
+
+        [[nodiscard]] std::optional<ProcessLocation> locate_process(int pid) noexcept;
+        [[nodiscard]] std::optional<ConstProcessLocation> locate_process(int pid) const noexcept;
+        [[nodiscard]] std::optional<ProcessLocation> locate_process(std::string_view process_name) noexcept;
+        [[nodiscard]] std::optional<ConstProcessLocation> locate_process(std::string_view process_name) const noexcept;
+
+        [[nodiscard]] std::expected<void, MlqError> print_level_processes(int level_priority,
+                                                                          std::FILE* out = stdout) const;
+        [[nodiscard]] std::expected<void, MlqError> print_level_processes(std::string_view level_name,
+                                                                          std::FILE* out = stdout) const;
+
+        void print_all(std::FILE* out = stdout) const;
+
+        [[nodiscard]] bool empty() const noexcept { return level_count_ == 0; }
+        [[nodiscard]] std::size_t level_count() const noexcept { return level_count_; }
+        [[nodiscard]] std::size_t total_process_count() const noexcept;
+        void clear() noexcept;
+
+        [[nodiscard]] Iterator begin() noexcept { return Iterator(head_.get()); }
+        [[nodiscard]] Iterator end() noexcept { return head_ ? Iterator(nullptr) : Iterator(nullptr); }
+        [[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(head_.get()); }
+        [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); }
+        [[nodiscard]] ConstIterator cbegin() const noexcept { return ConstIterator(head_.get()); }
+        [[nodiscard]] static ConstIterator cend() noexcept { return ConstIterator(nullptr); }
+
+    private:
+        [[nodiscard]] std::expected<void, MlqError> enqueue_into_level(PriorityQueueLevel* level,
+                                                                       ProcessControlBlock pcb);
+        [[nodiscard]] static std::expected<ProcessControlBlock, MlqError> dequeue_from_level(PriorityQueueLevel* level);
+
+        std::unique_ptr<PriorityQueueLevel> head_{nullptr};
+        std::size_t level_count_{0};
+    };
+} // namespace mlq
 
 template <>
-struct std::formatter<mlq::MlqError> : std::formatter<std::string_view> {
-    auto format(mlq::MlqError err, std::format_context& ctx) const {
+struct std::formatter<mlq::MlqError> : std::formatter<std::string_view>
+{
+    auto format(mlq::MlqError err, std::format_context& ctx) const
+    {
         return std::formatter<std::string_view>::format(mlq::to_string(err), ctx);
     }
 };
 
-// Supports:
 //   {}   -> "[P{priority}] {name} ({policy[, q=X]}, {count} processes)"
 //   {:s} -> "{name}:"
 //   {:v} -> detailed header followed by indented verbose children
 template <>
-struct std::formatter<mlq::PriorityQueueLevel> {
+struct std::formatter<mlq::PriorityQueueLevel>
+{
     char presentation = 'd';
 
-    constexpr auto parse(std::format_parse_context& ctx) {
+    constexpr auto parse(const std::format_parse_context& ctx)
+    {
         auto it = ctx.begin();
-        if (it != ctx.end() && *it != '}') {
-            if (*it == 's' || *it == 'd' || *it == 'v') {
+        if (it != ctx.end() && *it != '}')
+        {
+            if (*it == 's' || *it == 'd' || *it == 'v')
+            {
                 presentation = *it++;
-            } else {
+            }
+            else
+            {
                 throw std::format_error(
                     "Invalid format specifier for PriorityQueueLevel (expected '', 's', 'd', or 'v')");
             }
         }
-        if (it != ctx.end() && *it != '}') {
+        if (it != ctx.end() && *it != '}')
+        {
             throw std::format_error("Unexpected trailing characters in format specifier for PriorityQueueLevel");
         }
         return it;
     }
 
-    auto format(const mlq::PriorityQueueLevel& level, std::format_context& ctx) const {
+    auto format(const mlq::PriorityQueueLevel& level, std::format_context& ctx) const
+    {
         auto out = ctx.out();
-        if (presentation == 's') {
+        if (presentation == 's')
+        {
             return std::format_to(out, "{}:", level.name);
         }
 
-        if (level.policy == mlq::SchedulingPolicy::RoundRobin && level.time_quantum.has_value()) {
+        if (level.policy == mlq::SchedulingPolicy::RoundRobin && level.time_quantum.has_value())
+        {
             out = std::format_to(out,
                                  "[P{}] {} ({}, q={}, {} process{})",
                                  level.priority,
@@ -289,7 +317,9 @@ struct std::formatter<mlq::PriorityQueueLevel> {
                                  *level.time_quantum,
                                  level.ready_queue.size(),
                                  level.ready_queue.size() == 1 ? "" : "es");
-        } else {
+        }
+        else
+        {
             out = std::format_to(out,
                                  "[P{}] {} ({}, {} process{})",
                                  level.priority,
@@ -299,7 +329,8 @@ struct std::formatter<mlq::PriorityQueueLevel> {
                                  level.ready_queue.size() == 1 ? "" : "es");
         }
 
-        if (presentation == 'v' && !level.ready_queue.empty()) {
+        if (presentation == 'v' && !level.ready_queue.empty())
+        {
             out = std::format_to(out, "\n{:v}", level.ready_queue);
         }
         return out;
@@ -309,41 +340,54 @@ struct std::formatter<mlq::PriorityQueueLevel> {
 template <>
 inline constexpr std::range_format std::format_kind<mlq::MultiLevelQueue> = std::range_format::disabled;
 
-// Supports:
 //   {}   -> matches spec overview format ("Process Queue:\n\n1. System Process:\n   -> ...")
 //   {:v} -> includes priority, scheduling policy, quantum, and verbose PCB details
 template <>
-struct std::formatter<mlq::MultiLevelQueue> {
+struct std::formatter<mlq::MultiLevelQueue>
+{
     char presentation = 's';
 
-    constexpr auto parse(std::format_parse_context& ctx) {
+    constexpr auto parse(const std::format_parse_context& ctx)
+    {
         auto it = ctx.begin();
-        if (it != ctx.end() && *it != '}') {
-            if (*it == 's' || *it == 'v') {
+        if (it != ctx.end() && *it != '}')
+        {
+            if (*it == 's' || *it == 'v')
+            {
                 presentation = *it++;
-            } else {
+            }
+            else
+            {
                 throw std::format_error("Invalid format specifier for MultiLevelQueue (expected '', 's', or 'v')");
             }
         }
-        if (it != ctx.end() && *it != '}') {
+        if (it != ctx.end() && *it != '}')
+        {
             throw std::format_error("Unexpected trailing characters in format specifier for MultiLevelQueue");
         }
         return it;
     }
 
-    auto format(const mlq::MultiLevelQueue& mlq_data, std::format_context& ctx) const {
+    auto format(const mlq::MultiLevelQueue& mlq_data, std::format_context& ctx) const
+    {
         auto out = std::format_to(ctx.out(), "Process Queue:\n");
-        if (mlq_data.empty()) {
+        if (mlq_data.empty())
+        {
             return std::format_to(out, "\n(no queue levels)");
         }
 
         std::size_t index = 1;
-        for (const auto& level : mlq_data) {
-            if (presentation == 'v') {
+        for (const auto& level : mlq_data)
+        {
+            if (presentation == 'v')
+            {
                 out = std::format_to(out, "\n{}. {:v}", index++, level);
-            } else {
+            }
+            else
+            {
                 out = std::format_to(out, "\n{}. {:s}", index++, level);
-                if (!level.ready_queue.empty()) {
+                if (!level.ready_queue.empty())
+                {
                     out = std::format_to(out, "\n{}", level.ready_queue);
                 }
             }
@@ -352,18 +396,20 @@ struct std::formatter<mlq::MultiLevelQueue> {
     }
 };
 
-namespace mlq {
+namespace mlq
+{
+    inline std::ostream& operator<<(std::ostream& os, MlqError err)
+    {
+        return os << to_string(err);
+    }
 
-inline std::ostream& operator<<(std::ostream& os, MlqError err) {
-    return os << to_string(err);
-}
+    inline std::ostream& operator<<(std::ostream& os, const PriorityQueueLevel& level)
+    {
+        return os << std::format("{}", level);
+    }
 
-inline std::ostream& operator<<(std::ostream& os, const PriorityQueueLevel& level) {
-    return os << std::format("{}", level);
-}
-
-inline std::ostream& operator<<(std::ostream& os, const MultiLevelQueue& mlq_data) {
-    return os << std::format("{}", mlq_data);
-}
-
-}  // namespace mlq
+    inline std::ostream& operator<<(std::ostream& os, const MultiLevelQueue& mlq_data)
+    {
+        return os << std::format("{}", mlq_data);
+    }
+} // namespace mlq

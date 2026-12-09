@@ -15,23 +15,29 @@ using namespace mlq;
 
 namespace {
 
+void require_ok(const std::expected<void, MlqError>& result, std::string_view action) {
+    if (!result.has_value()) {
+        std::println(stderr, "Error {}: {}", action, result.error());
+    }
+}
+
 MultiLevelQueue create_default_dataset() {
     MultiLevelQueue mlq_data;
 
     // 4 Parent Queue Levels (>= 3 required)
-    (void)mlq_data.add_queue_level(1, "System Process", SchedulingPolicy::RoundRobin, 2);
-    (void)mlq_data.add_queue_level(2, "Interactive Process", SchedulingPolicy::RoundRobin, 4);
-    (void)mlq_data.add_queue_level(3, "Batch Process", SchedulingPolicy::FCFS);
-    (void)mlq_data.add_queue_level(4, "Background Process", SchedulingPolicy::SJF);
+    require_ok(mlq_data.add_queue_level(1, "System Process", SchedulingPolicy::RoundRobin, 2), "add_queue_level P1");
+    require_ok(mlq_data.add_queue_level(2, "Interactive Process", SchedulingPolicy::RoundRobin, 4), "add_queue_level P2");
+    require_ok(mlq_data.add_queue_level(3, "Batch Process", SchedulingPolicy::FCFS), "add_queue_level P3");
+    require_ok(mlq_data.add_queue_level(4, "Background Process", SchedulingPolicy::SJF), "add_queue_level P4");
 
     // 7 Child Processes / PCBs (>= 5 required)
-    (void)mlq_data.enqueue_process(1, ProcessControlBlock(101, "init_daemon", 0, 4));
-    (void)mlq_data.enqueue_process(1, ProcessControlBlock(102, "kernel_irq", 1, 3));
-    (void)mlq_data.enqueue_process(2, ProcessControlBlock(201, "text_editor", 1, 5));
-    (void)mlq_data.enqueue_process(2, ProcessControlBlock(202, "web_browser", 2, 6));
-    (void)mlq_data.enqueue_process(3, ProcessControlBlock(301, "log_archiver", 0, 4));
-    (void)mlq_data.enqueue_process(3, ProcessControlBlock(302, "backup_worker", 3, 3));
-    (void)mlq_data.enqueue_process(4, ProcessControlBlock(401, "disk_indexer", 2, 5));
+    require_ok(mlq_data.enqueue_process(1, ProcessControlBlock(101, "init_daemon", 0, 4)), "enqueue PID 101");
+    require_ok(mlq_data.enqueue_process(1, ProcessControlBlock(102, "kernel_irq", 1, 3)), "enqueue PID 102");
+    require_ok(mlq_data.enqueue_process(2, ProcessControlBlock(201, "text_editor", 1, 5)), "enqueue PID 201");
+    require_ok(mlq_data.enqueue_process(2, ProcessControlBlock(202, "web_browser", 2, 6)), "enqueue PID 202");
+    require_ok(mlq_data.enqueue_process(3, ProcessControlBlock(301, "log_archiver", 0, 4)), "enqueue PID 301");
+    require_ok(mlq_data.enqueue_process(3, ProcessControlBlock(302, "backup_worker", 3, 3)), "enqueue PID 302");
+    require_ok(mlq_data.enqueue_process(4, ProcessControlBlock(401, "disk_indexer", 2, 5)), "enqueue PID 401");
 
     return mlq_data;
 }
@@ -50,12 +56,13 @@ void run_automated_demo() {
     print_section("2. Operasi Parent: Print & Search Queue Level");
     mlq_data.print_queue_levels();
     if (const auto* level = mlq_data.find_queue_level("Interactive Process")) {
-        std::println("\nfind_queue_level(\"Interactive Process\") -> ditemukan: {}", *level);
+        std::println("");
+        std::println(R"(find_queue_level("Interactive Process") -> ditemukan: {})", *level);
     }
 
     print_section("3. Operasi Child: Find Lokal, Locate Global, Print per Level");
     if (const auto* pcb = mlq_data.find_process_in_level(2, "web_browser")) {
-        std::println("find_process_in_level(2, \"web_browser\") -> {}", *pcb);
+        std::println(R"(find_process_in_level(2, "web_browser") -> {})", *pcb);
     }
     if (const auto loc = mlq_data.locate_process(302)) {
         std::println("locate_process(302) -> ditemukan di Level P{} ({}): {}",
@@ -63,8 +70,9 @@ void run_automated_demo() {
                      loc->level_name,
                      *loc->pcb);
     }
-    std::println("\nprint_level_processes(\"System Process\"):");
-    (void)mlq_data.print_level_processes("System Process");
+    std::println("");
+    std::println(R"(print_level_processes("System Process"):)");
+    require_ok(mlq_data.print_level_processes("System Process"), "print_level_processes");
 
     print_section("4. Simulasi MLQ CPU Scheduling (GANTT Chart & Metrik OS)");
     const SimulationResult sim_result = MLQScheduler::simulate(mlq_data);
@@ -91,7 +99,7 @@ void run_automated_demo() {
         std::println("dequeue_process(1) -> dikeluarkan FIFO: {}", *deq);
     }
     if (const auto term = mlq_data.terminate_process("Batch Process", "backup_worker"); term.has_value()) {
-        std::println("terminate_process(\"Batch Process\", \"backup_worker\") -> dihentikan: {}", *term);
+        std::println(R"(terminate_process("Batch Process", "backup_worker") -> dihentikan: {})", *term);
     }
     if (const auto rem = mlq_data.remove_queue_level(4); rem.has_value()) {
         std::println("remove_queue_level(4) -> Level 4 (Background Process) beserta child dihapus.");
@@ -343,7 +351,7 @@ void run_interactive_cli() {
             case 14: {
                 const std::string path = read_line("Path file input JSON (default: data/sample_mlq.json): ");
                 const std::filesystem::path source = path.empty() ? "data/sample_mlq.json" : path;
-                if (const auto res = import_mlq_from_json(source); res.has_value()) {
+                if (auto res = import_mlq_from_json(source); res.has_value()) {
                     mlq_data = std::move(*res);
                     std::println("Import JSON berhasil! ({} level, {} proses).",
                                  mlq_data.level_count(),

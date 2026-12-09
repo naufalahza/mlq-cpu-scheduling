@@ -126,7 +126,7 @@ template <>
 struct std::formatter<mlq::ProcessControlBlock> {
     char presentation = 'd';
 
-    constexpr auto parse(std::format_parse_context& ctx) {
+    constexpr auto parse(const std::format_parse_context& ctx) {
         auto it = ctx.begin();
         if (it != ctx.end() && *it != '}') {
             if (*it == 's' || *it == 'v' || *it == 'd') {

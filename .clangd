@@ -1,0 +1,9 @@
+CompileFlags:
+  Add:
+    - -U__STDCPP_BFLOAT16_T__
+    - -Wno-builtin-macro-redefined
+    - -Wno-unknown-argument
+  Remove:
+    - -fmodules-ts
+    - -fmodule-mapper=*
+    - -fdeps-format=*
