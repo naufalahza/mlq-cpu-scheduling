@@ -1,9 +1,14 @@
 CompileFlags:
   Add:
     - -U__STDCPP_BFLOAT16_T__
+    - -U__BFLT16_DIG__
+    - stdlib=libc++
     - -Wno-builtin-macro-redefined
     - -Wno-unknown-argument
   Remove:
     - -fmodules-ts
     - -fmodule-mapper=*
     - -fdeps-format=*
+Diagnostics:
+  Suppress:
+    - "invalid_consteval_call"
