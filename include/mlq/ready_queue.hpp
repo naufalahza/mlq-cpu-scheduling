@@ -53,7 +53,7 @@ namespace mlq
 
             Iterator operator++(int) noexcept
             {
-                Iterator temp = *this;
+                const Iterator temp = *this;
                 ++(*this);
                 return temp;
             }
@@ -80,7 +80,7 @@ namespace mlq
             {
             }
 
-            ConstIterator(Iterator it) noexcept : current_(it.current_)
+            explicit ConstIterator(const Iterator it) noexcept : current_(it.current_)
             {
             }
 
@@ -95,7 +95,7 @@ namespace mlq
 
             ConstIterator operator++(int) noexcept
             {
-                ConstIterator temp = *this;
+                const ConstIterator temp = *this;
                 ++(*this);
                 return temp;
             }
@@ -139,9 +139,9 @@ namespace mlq
         void clear() noexcept;
 
         [[nodiscard]] Iterator begin() noexcept { return Iterator(head_.get()); }
-        [[nodiscard]] Iterator end() noexcept { return head_ ? Iterator(nullptr) : Iterator(nullptr); }
+        [[nodiscard]] Iterator end() noexcept { return Iterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
         [[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(head_.get()); }
-        [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); }
+        [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
         [[nodiscard]] ConstIterator cbegin() const noexcept { return ConstIterator(head_.get()); }
         [[nodiscard]] static ConstIterator cend() noexcept { return ConstIterator(nullptr); }
 
@@ -153,7 +153,7 @@ namespace mlq
 } // namespace mlq
 
 template <>
-inline constexpr std::range_format std::format_kind<mlq::ReadyQueue> = std::range_format::disabled;
+inline constexpr auto std::format_kind<mlq::ReadyQueue> = std::range_format::disabled;
 
 //   {}   -> "   -> {PCBName}" per line (matches MLQ overview format; empty string if queue is empty)
 //   {:d} -> "   -> {PCB default}" per line

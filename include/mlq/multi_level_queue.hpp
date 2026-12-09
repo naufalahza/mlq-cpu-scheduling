@@ -32,14 +32,14 @@ namespace mlq
         QueueEmpty
     };
 
-    [[nodiscard]] constexpr std::string_view to_string(MlqError error) noexcept
+    [[nodiscard]] constexpr std::string_view to_string(const MlqError error) noexcept
     {
         switch (error)
         {
-        case MlqError::DuplicatePriority: return "Queue level priority already exists";
-        case MlqError::DuplicateLevelName: return "Queue level name already exists";
-        case MlqError::DuplicateProcessId: return "Process ID already exists in MLQ";
-        case MlqError::InvalidPriority: return "Queue level priority must be >= 1";
+        case MlqError::DuplicatePriority: return "Level prioritas queue sudah ada";
+        case MlqError::DuplicateLevelName: return "nama level queue sudah ada";
+        case MlqError::DuplicateProcessId: return "Process ID sudah ada di MLQ";
+        case MlqError::InvalidPriority: return "Level prioritas queue harus >= 1";
         case MlqError::InvalidLevelName: return "Queue level name must not be empty";
         case MlqError::InvalidQuantum: return "Round Robin policy requires time quantum > 0";
         case MlqError::InvalidProcessId: return "Process ID must be > 0";
@@ -244,9 +244,9 @@ namespace mlq
         void clear() noexcept;
 
         [[nodiscard]] Iterator begin() noexcept { return Iterator(head_.get()); }
-        [[nodiscard]] Iterator end() noexcept { return head_ ? Iterator(nullptr) : Iterator(nullptr); }
+        [[nodiscard]] Iterator end() noexcept { return Iterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
         [[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(head_.get()); }
-        [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); }
+        [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
         [[nodiscard]] ConstIterator cbegin() const noexcept { return ConstIterator(head_.get()); }
         [[nodiscard]] static ConstIterator cend() noexcept { return ConstIterator(nullptr); }
 
