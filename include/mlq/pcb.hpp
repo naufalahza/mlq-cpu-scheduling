@@ -1,0 +1,174 @@
+#pragma once
+
+#include <format>
+#include <optional>
+#include <ostream>
+#include <string>
+#include <string_view>
+#include <utility>
+
+namespace mlq {
+
+enum class ProcessState {
+    New,
+    Ready,
+    Running,
+    Terminated
+};
+
+enum class SchedulingPolicy {
+    RoundRobin,
+    FCFS,
+    SJF
+};
+
+[[nodiscard]] constexpr std::string_view to_string(ProcessState state) noexcept {
+    switch (state) {
+        case ProcessState::New:        return "New";
+        case ProcessState::Ready:      return "Ready";
+        case ProcessState::Running:    return "Running";
+        case ProcessState::Terminated: return "Terminated";
+    }
+    return "Unknown";
+}
+
+[[nodiscard]] constexpr std::string_view to_string(SchedulingPolicy policy) noexcept {
+    switch (policy) {
+        case SchedulingPolicy::RoundRobin: return "Round Robin";
+        case SchedulingPolicy::FCFS:       return "FCFS";
+        case SchedulingPolicy::SJF:        return "SJF";
+    }
+    return "Unknown";
+}
+
+struct ProcessControlBlock {
+    int pid{0};
+    std::string name;
+    int arrival_time{0};
+    int burst_time{0};
+    int remaining_time{0};
+    ProcessState state{ProcessState::New};
+    std::optional<int> start_time;
+    std::optional<int> completion_time;
+
+    ProcessControlBlock() = default;
+
+    ProcessControlBlock(int pid_val,
+                        std::string name_val,
+                        int arrival_val,
+                        int burst_val,
+                        ProcessState initial_state = ProcessState::Ready)
+        : pid(pid_val),
+          name(std::move(name_val)),
+          arrival_time(arrival_val),
+          burst_time(burst_val),
+          remaining_time(burst_val),
+          state(initial_state) {}
+
+    [[nodiscard]] bool is_completed() const noexcept {
+        return remaining_time <= 0;
+    }
+
+    [[nodiscard]] std::optional<int> turnaround_time() const noexcept {
+        if (!completion_time.has_value()) {
+            return std::nullopt;
+        }
+        return *completion_time - arrival_time;
+    }
+
+    [[nodiscard]] std::optional<int> waiting_time() const noexcept {
+        const auto tat = turnaround_time();
+        if (!tat.has_value()) {
+            return std::nullopt;
+        }
+        return *tat - burst_time;
+    }
+
+    [[nodiscard]] std::optional<int> response_time() const noexcept {
+        if (!start_time.has_value()) {
+            return std::nullopt;
+        }
+        return *start_time - arrival_time;
+    }
+
+    [[nodiscard]] bool operator==(const ProcessControlBlock&) const = default;
+};
+
+inline std::ostream& operator<<(std::ostream& os, ProcessState state) {
+    return os << to_string(state);
+}
+
+inline std::ostream& operator<<(std::ostream& os, SchedulingPolicy policy) {
+    return os << to_string(policy);
+}
+
+}  // namespace mlq
+
+template <>
+struct std::formatter<mlq::ProcessState> : std::formatter<std::string_view> {
+    auto format(mlq::ProcessState state, std::format_context& ctx) const {
+        return std::formatter<std::string_view>::format(mlq::to_string(state), ctx);
+    }
+};
+
+template <>
+struct std::formatter<mlq::SchedulingPolicy> : std::formatter<std::string_view> {
+    auto format(mlq::SchedulingPolicy policy, std::format_context& ctx) const {
+        return std::formatter<std::string_view>::format(mlq::to_string(policy), ctx);
+    }
+};
+
+// Supports:
+//   {}   -> "{name} (PID: {pid}, AT: {arrival}, BT: {burst}, State: {state})"
+//   {:s} -> "{name}" (short/name-only, used in overview tree)
+//   {:v} -> "{name} [PID={pid}, AT={arrival}, BT={burst}, Rem={remaining}, State={state}]"
+template <>
+struct std::formatter<mlq::ProcessControlBlock> {
+    char presentation = 'd';
+
+    constexpr auto parse(std::format_parse_context& ctx) {
+        auto it = ctx.begin();
+        if (it != ctx.end() && *it != '}') {
+            if (*it == 's' || *it == 'v' || *it == 'd') {
+                presentation = *it++;
+            } else {
+                throw std::format_error("Invalid format specifier for ProcessControlBlock (expected '', 's', 'd', or 'v')");
+            }
+        }
+        if (it != ctx.end() && *it != '}') {
+            throw std::format_error("Unexpected trailing characters in format specifier for ProcessControlBlock");
+        }
+        return it;
+    }
+
+    auto format(const mlq::ProcessControlBlock& pcb, std::format_context& ctx) const {
+        if (presentation == 's') {
+            return std::format_to(ctx.out(), "{}", pcb.name);
+        }
+        if (presentation == 'v') {
+            return std::format_to(ctx.out(),
+                                  "{} [PID={}, AT={}, BT={}, Rem={}, State={}]",
+                                  pcb.name,
+                                  pcb.pid,
+                                  pcb.arrival_time,
+                                  pcb.burst_time,
+                                  pcb.remaining_time,
+                                  pcb.state);
+        }
+        return std::format_to(ctx.out(),
+                              "{} (PID: {}, AT: {}, BT: {}, State: {})",
+                              pcb.name,
+                              pcb.pid,
+                              pcb.arrival_time,
+                              pcb.burst_time,
+                              pcb.state);
+    }
+};
+
+namespace mlq {
+
+inline std::ostream& operator<<(std::ostream& os, const ProcessControlBlock& pcb) {
+    return os << std::format("{}", pcb);
+}
+
+}  // namespace mlq

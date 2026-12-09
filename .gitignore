@@ -1,0 +1,4 @@
+MLQ-spec.md
+build/
+cmake-build-*/
+vcpkg_installed/
