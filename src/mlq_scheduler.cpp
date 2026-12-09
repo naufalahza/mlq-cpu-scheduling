@@ -15,20 +15,19 @@ namespace mlq
     {
         struct PendingProcess
         {
-            int level_priority{0};
-            std::size_t order_index{0};
+            LevelPriority level_priority{};
+            std::size_t order_index{};
             ProcessControlBlock pcb;
         };
 
         struct LevelRuntime
         {
-            int priority{0};
-            std::string name;
+            LevelPriority priority{};
+            LevelName name;
             SchedulingPolicy policy{SchedulingPolicy::FCFS};
-            std::optional<int> time_quantum;
+            LevelTimeQuantum time_quantum;
             ReadyQueue active_queue;
             std::optional<ProcessControlBlock> resumed_process;
-            // Used when FCFS/SJF process is preempted by higher level
 
             [[nodiscard]] bool has_ready_process() const noexcept
             {
@@ -62,12 +61,12 @@ namespace mlq
                 return;
             }
             chart.push_back(GanttSegment{
-                pid,
-                std::string(process_name),
-                level_priority,
-                std::string(level_name),
-                start_time,
-                end_time,
+                .pid = pid,
+                .process_name = std::string(process_name),
+                .level_priority = level_priority,
+                .level_name = std::string(level_name),
+                .start_time = start_time,
+                .end_time = end_time,
             });
         }
 
@@ -114,12 +113,12 @@ namespace mlq
         for (const auto& level : mlq_data)
         {
             levels.push_back(LevelRuntime{
-                level.priority,
-                level.name,
-                level.policy,
-                level.time_quantum,
-                ReadyQueue{},
-                std::nullopt,
+                .priority = level.priority,
+                .name = level.name,
+                .policy = level.policy,
+                .time_quantum = level.time_quantum,
+                .active_queue = ReadyQueue{},
+                .resumed_process = std::nullopt,
             });
 
             for (const auto& pcb : level.ready_queue)
@@ -129,7 +128,11 @@ namespace mlq
                 snapshot.state = ProcessState::Ready;
                 snapshot.start_time = std::nullopt;
                 snapshot.completion_time = std::nullopt;
-                pending.push_back(PendingProcess{level.priority, order_counter++, std::move(snapshot)});
+                pending.push_back(PendingProcess{
+                    .level_priority = level.priority,
+                    .order_index = order_counter++,
+                    .pcb = std::move(snapshot)
+                });
             }
         }
 
@@ -151,7 +154,7 @@ namespace mlq
             return lhs.order_index < rhs.order_index;
         });
 
-        auto find_level_index = [&levels](int priority) -> std::size_t
+        auto find_level_index = [&levels](const LevelPriority priority) -> std::size_t
         {
             for (std::size_t i = 0; i < levels.size(); ++i)
             {
@@ -166,12 +169,11 @@ namespace mlq
         std::size_t next_pending_idx = 0;
         const std::size_t total_processes = pending.size();
 
-        auto admit_arrivals = [&](int up_to_time)
+        auto admit_arrivals = [&](const int up_to_time)
         {
             while (next_pending_idx < pending.size() && pending[next_pending_idx].pcb.arrival_time <= up_to_time)
             {
-                const std::size_t lvl_idx = find_level_index(pending[next_pending_idx].level_priority);
-                if (lvl_idx < levels.size())
+                if (const std::size_t lvl_idx = find_level_index(pending[next_pending_idx].level_priority); lvl_idx < levels.size())
                 {
                     levels[lvl_idx].active_queue.enqueue(std::move(pending[next_pending_idx].pcb));
                 }
@@ -199,9 +201,7 @@ namespace mlq
         {
             admit_arrivals(current_time);
 
-            const auto ready_lvl = highest_ready_level_index();
-
-            if (running.has_value() && ready_lvl.has_value() && *ready_lvl < running->level_index)
+            if (const auto ready_lvl = highest_ready_level_index(); running.has_value() && ready_lvl.has_value() && *ready_lvl < running->level_index)
             {
                 auto& old_level = levels[running->level_index];
                 running->pcb.state = ProcessState::Ready;
@@ -218,18 +218,16 @@ namespace mlq
 
             if (!running.has_value())
             {
-                const auto dispatch_lvl = highest_ready_level_index();
-                if (dispatch_lvl.has_value())
+                if (const auto dispatch_lvl = highest_ready_level_index(); dispatch_lvl.has_value())
                 {
-                    auto picked = pick_next_from_level(levels[*dispatch_lvl]);
-                    if (picked.has_value())
+                    if (auto picked = pick_next_from_level(levels[*dispatch_lvl]); picked.has_value())
                     {
                         if (last_dispatched_pid != -1 && last_dispatched_pid != picked->pid)
                         {
                             ++result.metrics.context_switches;
                         }
                         last_dispatched_pid = picked->pid;
-                        running = RunningContext{*dispatch_lvl, std::move(*picked), 0};
+                        running = RunningContext{.level_index = *dispatch_lvl, .pcb = std::move(*picked), .quantum_used = 0};
                     }
                 }
             }
@@ -272,9 +270,9 @@ namespace mlq
                 running->pcb.completion_time = current_time;
                 running->pcb.state = ProcessState::Terminated;
                 result.completed_processes.push_back(CompletedProcessRecord{
-                    active_level.priority,
-                    active_level.name,
-                    std::move(running->pcb),
+                    .level_priority = active_level.priority,
+                    .level_name = active_level.name,
+                    .pcb = std::move(running->pcb),
                 });
                 running.reset();
             }
@@ -311,8 +309,7 @@ namespace mlq
             sum_rt += static_cast<double>(rec.pcb.response_time().value_or(0));
         }
 
-        const auto count = static_cast<double>(result.completed_processes.size());
-        if (count > 0.0)
+        if (const auto count = static_cast<double>(result.completed_processes.size()); count > 0.0)
         {
             result.metrics.avg_turnaround_time = sum_tat / count;
             result.metrics.avg_waiting_time = sum_wt / count;
@@ -353,8 +350,7 @@ namespace mlq
             bottom_border += std::string(cell_width, '-') + "+";
 
             const std::string start_str = std::to_string(seg.start_time);
-            const std::size_t target_len = cell_width + 1;
-            if (start_str.size() < target_len)
+            if (const std::size_t target_len = cell_width + 1; start_str.size() < target_len)
             {
                 time_row += start_str + std::string(target_len - start_str.size(), ' ');
             }
