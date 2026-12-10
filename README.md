@@ -22,40 +22,7 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 
 ### Diagram Struktur Multi Linked List
 
-```mermaid
-flowchart LR
-    Head["MultiLevelQueue::head_"] --> P1
-
-    subgraph ParentList["Parent Linked List (PriorityQueueLevel, terurut prioritas)"]
-        direction TB
-        P1["P1: System Process\n(Round Robin, q=2)"]
-        P2["P2: Interactive Process\n(Round Robin, q=4)"]
-        P3["P3: Batch Process\n(FCFS)"]
-        P4["P4: Background Process\n(SJF)"]
-        P1 -->|next_| P2 -->|next_| P3 -->|next_| P4 -->|next_| PNull["nullptr"]
-    end
-
-    subgraph Child1["ReadyQueue P1 (ADT Queue)"]
-        C11["init_daemon\nPID=101, AT=0, BT=4"] -->|next| C12["kernel_irq\nPID=102, AT=1, BT=3"] -->|next| N1["nullptr"]
-    end
-
-    subgraph Child2["ReadyQueue P2 (ADT Queue)"]
-        C21["text_editor\nPID=201, AT=1, BT=5"] -->|next| C22["web_browser\nPID=202, AT=2, BT=6"] -->|next| N2["nullptr"]
-    end
-
-    subgraph Child3["ReadyQueue P3 (ADT Queue)"]
-        C31["log_archiver\nPID=301, AT=0, BT=4"] -->|next| C32["backup_worker\nPID=302, AT=3, BT=3"] -->|next| N3["nullptr"]
-    end
-
-    subgraph Child4["ReadyQueue P4 (ADT Queue)"]
-        C41["disk_indexer\nPID=401, AT=2, BT=5"] -->|next| N4["nullptr"]
-    end
-
-    P1 -.->|ready_queue . head_| C11
-    P2 -.->|ready_queue . head_| C21
-    P3 -.->|ready_queue . head_| C31
-    P4 -.->|ready_queue . head_| C41
-```
+![MLQ](screenshots/multilevel-queue-schedueling-1.png)
 
 ---
 
