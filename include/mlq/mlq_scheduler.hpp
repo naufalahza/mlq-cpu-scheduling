@@ -16,7 +16,7 @@ namespace mlq
     struct GanttSegment
     {
         ProcessId pid{-1};
-        ProcessName process_name;
+        std::string process_name;
         LevelPriority level_priority{0};
         LevelName level_name;
         GanttStartTime start_time{0};

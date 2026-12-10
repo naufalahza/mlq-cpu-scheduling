@@ -48,7 +48,6 @@ namespace mlq
     }
 
     using ProcessId = std::int64_t;
-    using ProcessName = std::string;
     using ProcessArrivalTime = std::int64_t;
     using ProcessBurstTime = std::int64_t;
     using ProcessRemainingTime = std::int64_t;
@@ -59,7 +58,7 @@ namespace mlq
     struct ProcessControlBlock
     {
         ProcessId pid{};
-        ProcessName name;
+        std::string name;
         ProcessArrivalTime arrival_time{};
         ProcessBurstTime burst_time{};
         ProcessRemainingTime remaining_time{};
@@ -70,7 +69,7 @@ namespace mlq
         ProcessControlBlock() = default;
 
         ProcessControlBlock(const ProcessId pid_val,
-                            ProcessName name_val,
+                            std::string name_val,
                             const ProcessArrivalTime arrival_val,
                             const ProcessBurstTime burst_val,
                             const ProcessState initial_state = ProcessState::Ready)
@@ -119,12 +118,12 @@ namespace mlq
         [[nodiscard]] bool operator==(const ProcessControlBlock&) const = default;
     };
 
-    inline std::ostream& operator<<(std::ostream& os, ProcessState state)
+    inline std::ostream& operator<<(std::ostream& os, const ProcessState state)
     {
         return os << to_string(state);
     }
 
-    inline std::ostream& operator<<(std::ostream& os, SchedulingPolicy policy)
+    inline std::ostream& operator<<(std::ostream& os, const SchedulingPolicy policy)
     {
         return os << to_string(policy);
     }

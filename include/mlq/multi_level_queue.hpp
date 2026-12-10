@@ -40,10 +40,10 @@ namespace mlq
         case MlqError::DuplicateLevelName: return "nama level queue sudah ada";
         case MlqError::DuplicateProcessId: return "Process ID sudah ada di MLQ";
         case MlqError::InvalidPriority: return "Level prioritas queue harus >= 1";
-        case MlqError::InvalidLevelName: return "Queue level name must not be empty";
+        case MlqError::InvalidLevelName: return "nama level queue tidak boleh kosong";
         case MlqError::InvalidQuantum: return "Round Robin policy requires time quantum > 0";
-        case MlqError::InvalidProcessId: return "Process ID must be > 0";
-        case MlqError::InvalidProcessName: return "Process name must not be empty";
+        case MlqError::InvalidProcessId: return "Process ID harus > 0";
+        case MlqError::InvalidProcessName: return "Nama process tidak boleh kosong";
         case MlqError::InvalidArrivalTime: return "Arrival time must be >= 0";
         case MlqError::InvalidBurstTime: return "Burst time must be > 0";
         case MlqError::LevelNotFound: return "Queue level not found";
