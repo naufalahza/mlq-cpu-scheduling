@@ -49,6 +49,32 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 * **Print Keseluruhan**: `print_all`, `std::formatter<MultiLevelQueue>`, dan `operator<<`.
 * **Fitur Tambahan**: `MLQScheduler::simulate`, `render_gantt_chart`, dan `render_metrics_table`.
 
+### Penerapan *Rule of Five* (*The Big Five*)
+
+Berdasarkan buku *Data Structures and Algorithm Analysis in C++* (Mark Allen Weiss, Bab 1.5.5 *The Big Five*), kelas yang
+mengelola struktur *linked list* tidak cukup mengandalkan fungsi spesial bawaan kompiler (*shallow copy* hanya menyalin
+pointer dan berisiko menyebabkan *dangling pointer*, *double free*, atau *stack overflow* saat destruksi rantai
+`std::unique_ptr` yang panjang). Kedua struktur utama pada proyek ini—[`ReadyQueue`](include/mlq/ready_queue.hpp)
+(*child list*) dan [`MultiLevelQueue`](include/mlq/multi_level_queue.hpp) (*parent list*)—mengimplementasikan kelima
+fungsi spesial secara eksplisit:
+
+1. **Destructor (`~ReadyQueue()`, `~MultiLevelQueue()`)**: Memanggil `clear()` untuk melepaskan seluruh node secara
+   iteratif satu per satu, menghindari rekursi *call-stack* yang terjadi jika mengandalkan destruktor *default* pada rantai
+   `std::unique_ptr`.
+2. **Copy Constructor (`ReadyQueue(const ReadyQueue&)`, `MultiLevelQueue(const MultiLevelQueue&)`)**: Melakukan *deep
+   copy* dengan mengalokasikan node baru untuk setiap elemen. Pada `ReadyQueue`, setiap `pcb` di-`enqueue` ulang beserta
+   pembaruan *observer pointer* `tail_` dan `size_`. Pada `MultiLevelQueue`, setiap `PriorityQueueLevel` disalin
+   termasuk `ready_queue` di dalamnya. Fitur ini juga dimanfaatkan oleh `MLQScheduler::simulate` agar simulasi tidak
+   merusak struktur MLQ asli.
+3. **Copy Assignment (`operator=(const ReadyQueue&)`, `operator=(const MultiLevelQueue&)`)**: Menggunakan idiom
+   *copy-and-move* (memeriksa *self-assignment* `this != &other`, membuat salinan lokal `copy(other)`, lalu memindahkannya
+   dengan `*this = std::move(copy)`) sehingga aman dari kebocoran memori.
+4. **Move Constructor (`ReadyQueue(ReadyQueue&&) noexcept`, `MultiLevelQueue(MultiLevelQueue&&) noexcept`)**:
+   Memindahkan kepemilikan `head_` dengan `std::move` dan mereset atribut sumber (`tail_` menjadi `nullptr`, serta `size_` /
+   `level_count_` menjadi `0` melalui `std::exchange`) pada kompleksitas $\mathcal{O}(1)$ tanpa menyalin node.
+5. **Move Assignment (`operator=(ReadyQueue&&) noexcept`, `operator=(MultiLevelQueue&&) noexcept`)**: Memeriksa
+   *self-assignment*, memanggil `clear()` untuk membebaskan node lama, lalu memindahkan `head_` dan mereset sumbernya.
+
 ### Cara Build & Menjalankan
 
 ```powershell
@@ -193,6 +219,8 @@ Notasi variabel:
 
 ## Referensi
 
+* Mark Allen Weiss — *Data Structures and Algorithm Analysis in C++* (4th Edition, Pearson, 2014), Bab 1 (*The Big Five*)
+  dan Bab 3 (*Lists, Stacks, and Queues*).
 * GeeksforGeeks — *Multilevel Queue (MLQ) CPU
   Scheduling*: https://www.geeksforgeeks.org/operating-systems/multilevel-queue-mlq-cpu-scheduling/
 * GitHub Reference — *OS Scheduling Algorithms*: https://github.com/mayank9804/OS-scheduling-algorithms
