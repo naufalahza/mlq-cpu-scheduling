@@ -53,22 +53,21 @@ namespace mlq
         return "Unknown MLQ error";
     }
 
-    using LevelPriority = std::int8_t;
+    using LevelPriority = std::int16_t;
     using LevelName = std::string;
-
     using LevelTimeQuantum = std::optional<std::int64_t>;
 
     struct PriorityQueueLevel
     {
         LevelPriority priority{1};
-        LevelName name;
+        std::string name;
         SchedulingPolicy policy{SchedulingPolicy::FCFS};
         LevelTimeQuantum time_quantum;
         ReadyQueue ready_queue;
         std::unique_ptr<PriorityQueueLevel> next{nullptr};
 
         PriorityQueueLevel(const LevelPriority priority_val,
-                           LevelName name_val,
+                           std::string name_val,
                            const SchedulingPolicy policy_val,
                            const LevelTimeQuantum quantum_val = std::nullopt)
             : priority(priority_val),
@@ -82,14 +81,14 @@ namespace mlq
     struct ProcessLocation
     {
         LevelPriority level_priority{0};
-        LevelName level_name;
+        std::string level_name;
         ProcessControlBlock* pcb{nullptr};
     };
 
     struct ConstProcessLocation
     {
         LevelPriority level_priority{0};
-        LevelName level_name;
+        std::string level_name;
         const ProcessControlBlock* pcb{nullptr};
     };
 

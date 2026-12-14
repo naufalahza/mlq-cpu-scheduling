@@ -5,7 +5,6 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(nlohmann_json CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
 
 # Core library target
@@ -13,13 +12,9 @@ add_library(mlq_core STATIC
     src/ready_queue.cpp
     src/multi_level_queue.cpp
     src/mlq_scheduler.cpp
-    src/json_serializer.cpp
 )
 target_include_directories(mlq_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-target_link_libraries(mlq_core PUBLIC
-    nlohmann_json::nlohmann_json
 )
 
 # MinGW libstdc++ requires stdc++exp for C++23 <print>, and static runtime avoids DLL mismatches on Windows
@@ -50,7 +45,7 @@ add_executable(mlq_tests
     tests/test_setup.cpp
     tests/test_ready_queue.cpp
     tests/test_multi_level_queue.cpp
-    tests/test_scheduler_and_json.cpp
+    tests/test_mlq_scheduler.cpp
 )
 target_link_libraries(mlq_tests PRIVATE
     mlq_core

@@ -17,10 +17,10 @@ namespace mlq
     {
         ProcessId pid{-1};
         std::string process_name;
-        LevelPriority level_priority{0};
+        LevelPriority level_priority{};
         LevelName level_name;
-        GanttStartTime start_time{0};
-        GanttEndTime end_time{0};
+        GanttStartTime start_time{};
+        GanttEndTime end_time{};
 
         [[nodiscard]] bool is_idle() const noexcept { return pid < 0; }
         [[nodiscard]] auto duration() const noexcept { return end_time - start_time; }

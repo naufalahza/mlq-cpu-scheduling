@@ -1,9 +1,7 @@
-#include "mlq/json_serializer.hpp"
 #include "mlq/mlq_scheduler.hpp"
 #include "mlq/multi_level_queue.hpp"
 #include "mlq/pcb.hpp"
 
-#include <filesystem>
 #include <iostream>
 #include <limits>
 #include <optional>
@@ -86,29 +84,7 @@ namespace
         const SimulationResult sim_result = MLQScheduler::simulate(mlq_data);
         MLQScheduler::print_report(sim_result);
 
-        print_section("5. Export & Import JSON");
-        const std::filesystem::path export_path = "output/mlq_simulation_report.json";
-        if (const auto exp_res = export_simulation_to_json(mlq_data, sim_result, export_path); exp_res.has_value())
-        {
-            std::println("Export JSON berhasil -> {}", export_path.string());
-        }
-        else
-        {
-            std::println("Export JSON gagal: {}", exp_res.error());
-        }
-
-        if (const auto imp_res = import_mlq_from_json(export_path); imp_res.has_value())
-        {
-            std::println("Import JSON kembali berhasil ({} level, {} proses).",
-                         imp_res->level_count(),
-                         imp_res->total_process_count());
-        }
-        else
-        {
-            std::println("Import JSON gagal: {}", imp_res.error());
-        }
-
-        print_section("6. Operasi Delete Child (Dequeue & Terminate) dan Delete Parent");
+        print_section("5. Operasi Delete Child (Dequeue & Terminate) dan Delete Parent");
         if (const auto deq = mlq_data.dequeue_process(1); deq.has_value())
         {
             std::println("dequeue_process(1) -> dikeluarkan FIFO: {}", *deq);
@@ -186,10 +162,8 @@ namespace
         std::println(" [C. Print & Fitur OS]");
         std::println(" 11. Tampilkan Keseluruhan MLQ (Ringkas / Detail)");
         std::println(" 12. Jalankan Simulasi MLQ + GANTT Chart + Metrik OS");
-        std::println(" 13. Export MLQ & Simulasi ke JSON");
-        std::println(" 14. Import MLQ dari JSON");
-        std::println(" 15. Muat Ulang Dataset Contoh (4 Parent, 7 Child)");
-        std::println(" 16. Jalankan Demo Pengujian Manual Otomatis");
+        std::println(" 13. Muat Ulang Dataset Contoh (4 Parent, 7 Child)");
+        std::println(" 14. Jalankan Demo Pengujian Manual Otomatis");
         std::println("  0. Keluar");
         std::println("=================================================================");
     }
@@ -415,45 +389,12 @@ namespace
                 }
             case 13:
                 {
-                    const std::string path = read_line("Path file output JSON (default: output/mlq_export.json): ");
-                    const std::filesystem::path target = path.empty() ? "output/mlq_export.json" : path;
-                    const auto result = MLQScheduler::simulate(mlq_data);
-                    if (const auto res = export_simulation_to_json(mlq_data, result, target); res.has_value())
-                    {
-                        std::println("Data MLQ & hasil simulasi berhasil diekspor ke '{}'.", target.string());
-                    }
-                    else
-                    {
-                        std::println("Export gagal: {}", res.error());
-                    }
-                    break;
-                }
-            case 14:
-                {
-                    const std::string path = read_line("Path file input JSON (default: data/sample_mlq.json): ");
-                    const std::filesystem::path source = path.empty() ? "data/sample_mlq.json" : path;
-                    if (auto res = import_mlq_from_json(source); res.has_value())
-                    {
-                        mlq_data = std::move(*res);
-                        std::println("Import JSON berhasil! ({} level, {} proses).",
-                                     mlq_data.level_count(),
-                                     mlq_data.total_process_count());
-                        mlq_data.print_all();
-                    }
-                    else
-                    {
-                        std::println("Import gagal: {}", res.error());
-                    }
-                    break;
-                }
-            case 15:
-                {
                     mlq_data = create_default_dataset();
                     std::println("Dataset contoh (4 Parent, 7 Child) berhasil dimuat ulang.");
                     mlq_data.print_all();
                     break;
                 }
-            case 16:
+            case 14:
                 {
                     run_automated_demo();
                     break;

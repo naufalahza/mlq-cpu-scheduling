@@ -1,7 +1,7 @@
 # Multi-Level Queue (MLQ) CPU Scheduling
 
 Implementasi struktur data **Multi Linked List (MLL)** untuk memodelkan algoritma **Multi-Level Queue (MLQ) CPU
-Scheduling** pada Sistem Operasi menggunakan **C++23**, **CMake**, **vcpkg** (git submodule), **nlohmann-json**, dan
+Scheduling** pada Sistem Operasi menggunakan **C++23**, **CMake**, **vcpkg** (git submodule), dan
 **GoogleTest**.
 
 ---
@@ -23,6 +23,7 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 ### Diagram Struktur Multi Linked List
 
 ![MLQ](screenshots/multilevel-queue-schedueling-1.png)
+![MLQ Start](screenshots/diagram.svg)
 
 ---
 
@@ -36,9 +37,8 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 | `include/mlq/ready_queue.hpp`<br>`src/ready_queue.cpp`             | ADT `ReadyQueue` berbasis Singly Linked List (`std::unique_ptr<ProcessNode>` + `tail_`), destruktor iteratif, *deep copy*, dan *forward iterator* (`std::ranges`). |
 | `include/mlq/multi_level_queue.hpp`<br>`src/multi_level_queue.cpp` | Struktur MLL `MultiLevelQueue` beserta seluruh operasi Parent, Child, Pencarian Global, dan `std::formatter` / `operator<<`.                                       |
 | `include/mlq/mlq_scheduler.hpp`<br>`src/mlq_scheduler.cpp`         | Simulator penjadwalan MLQ (*fixed-priority preemptive* antar-level + RR/FCFS/SJF intra-level), renderer ASCII GANTT Chart, dan tabel metrik OS.                    |
-| `include/mlq/json_serializer.hpp`<br>`src/json_serializer.cpp`     | Export & Import JSON (`nlohmann-json`) untuk struktur MLL dan laporan simulasi.                                                                                    |
-| `main.cpp`                                                         | CLI interaktif (16 menu) dan mode pengujian manual otomatis (`--demo`) dengan dataset default 4 Parent & 7 Child.                                                  |
-| `tests/*.cpp`                                                      | 16 unit test otomatis menggunakan GoogleTest (`CTest`).                                                                                                            |
+| `main.cpp`                                                         | CLI interaktif (14 menu) dan mode pengujian manual otomatis (`--demo`) dengan dataset default 4 Parent & 7 Child.                                                  |
+| `tests/*.cpp`                                                      | 14 unit test otomatis menggunakan GoogleTest (`CTest`).                                                                                                            |
 
 ### Pemetaan Operasi MLL ke API Domain MLQ
 
@@ -47,8 +47,7 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 * **Child (`ProcessControlBlock` / `ReadyQueue`)**: `enqueue_process`, `dequeue_process`, `terminate_process`,
   `find_process_in_level`, `locate_process` (pencarian global), `print_level_processes`.
 * **Print Keseluruhan**: `print_all`, `std::formatter<MultiLevelQueue>`, dan `operator<<`.
-* **Fitur Tambahan**: `MLQScheduler::simulate`, `render_gantt_chart`, `render_metrics_table`, `export_mlq_to_json`,
-  `export_simulation_to_json`, dan `import_mlq_from_json`.
+* **Fitur Tambahan**: `MLQScheduler::simulate`, `render_gantt_chart`, dan `render_metrics_table`.
 
 ### Cara Build & Menjalankan
 
@@ -77,8 +76,8 @@ ctest --preset mingw-debug --output-on-failure
 
 ### A. Output Pengujian Otomatis (`ctest --preset mingw-debug`)
 
-Seluruh **16/16** unit test pada suite `ProcessControlBlockTest`, `ReadyQueueTest`, `MultiLevelQueueTest`,
-`MLQSchedulerTest`, dan `JsonSerializerTest` lulus dalam `0.26s` tanpa warning (`-Wall -Wextra -Wpedantic`).
+Seluruh **14/14** unit test pada suite `ProcessControlBlockTest`, `ReadyQueueTest`, `MultiLevelQueueTest`, dan
+`MLQSchedulerTest` lulus tanpa warning (`-Wall -Wextra -Wpedantic`).
 
 ### B. Output Pengujian Manual (`tubes.exe --demo`)
 
@@ -128,10 +127,8 @@ Summary:
   Context Switches              : 10
 ```
 
-**3. Verifikasi Operasi Delete & Round-Trip JSON:**
+**3. Verifikasi Operasi Delete:**
 
-* `export_simulation_to_json` → `output/mlq_simulation_report.json` dan `import_mlq_from_json` berhasil memulihkan
-  `4 level, 7 proses` secara identik.
 * Setelah `dequeue_process(1)` (`init_daemon`), `terminate_process("Batch Process", "backup_worker")`, dan
   `remove_queue_level(4)` (`Background Process`), struktur akhir menyisakan 3 level dengan 4 proses secara konsisten
   tanpa *memory leak*.
@@ -177,8 +174,6 @@ Notasi variabel:
 |                | `print_level_processes`                        |                $\mathcal{O}(p + m)$ |         $\mathcal{O}(1)$ | Cari parent $\mathcal{O}(p)$ + cetak seluruh child $\mathcal{O}(m)$                                     |
 | **MLL Print**  | `print_all` / `std::format("{}", mlq)`         |                $\mathcal{O}(p + N)$ |     $\mathcal{O}(p + N)$ | Kunjungi setiap parent dan child tepat satu kali                                                        |
 | **Fitur OS**   | `MLQScheduler::simulate`                       | $\mathcal{O}(N \log N + T \cdot p)$ | $\mathcal{O}(p + N + T)$ | Sorting arrival + simulasi tick-by-tick (SJF menambah $\mathcal{O}(m)$ saat dispatch)                   |
-|                | `export_simulation_to_json`                    |            $\mathcal{O}(p + N + G)$ | $\mathcal{O}(p + N + G)$ | $G$ = jumlah segmen GANTT Chart                                                                         |
-|                | `import_mlq_from_json`                         |            $\mathcal{O}(p^2 + N^2)$ |     $\mathcal{O}(p + N)$ | Validasi ulang keunikan prioritas & PID tiap entri                                                      |
 
 ---
 
@@ -188,9 +183,9 @@ Notasi variabel:
    Scheduling**, di mana *parent list* menjaga hierarki prioritas dan *child list* mengimplementasikan ADT Queue
    berbasis Linked List dengan operasi FIFO $\mathcal{O}(1)$.
 2. Penggunaan **C++23** (`std::unique_ptr`, `std::expected`, `std::optional`, `std::formatter`, `std::println`, dan
-   `std::ranges`) menghasilkan implementasi yang aman dari *memory leak*, ekspresif, serta tervalidasi ketat melalui 16
+   `std::ranges`) menghasilkan implementasi yang aman dari *memory leak*, ekspresif, serta tervalidasi ketat melalui 14
    unit test otomatis GoogleTest.
-3. Penambahan fitur simulator MLQ, visualisasi GANTT Chart, kalkulasi metrik OS, serta Export/Import JSON memperlihatkan
+3. Penambahan fitur simulator MLQ, visualisasi GANTT Chart, dan kalkulasi metrik OS memperlihatkan
    langsung cara kerja dan *trade-off* (responsivitas tinggi vs potensi *starvation*) dari MLQ dalam Sistem Operasi
    nyata.
 
