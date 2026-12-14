@@ -11,7 +11,12 @@ find_package(GTest CONFIG REQUIRED)
 add_library(mlq_core STATIC
     src/ready_queue.cpp
     src/multi_level_queue.cpp
+    src/scheduling_strategy.cpp
+    src/scheduler_observer.cpp
+    src/simulation_reporter.cpp
+    src/mlq_builder.cpp
     src/mlq_scheduler.cpp
+    src/commands.cpp
 )
 target_include_directories(mlq_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -46,6 +51,7 @@ add_executable(mlq_tests
     tests/test_ready_queue.cpp
     tests/test_multi_level_queue.cpp
     tests/test_mlq_scheduler.cpp
+    tests/test_design_patterns.cpp
 )
 target_link_libraries(mlq_tests PRIVATE
     mlq_core

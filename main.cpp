@@ -1,9 +1,13 @@
+#include "mlq/commands.hpp"
+#include "mlq/mlq_builder.hpp"
 #include "mlq/mlq_scheduler.hpp"
 #include "mlq/multi_level_queue.hpp"
 #include "mlq/pcb.hpp"
+#include "mlq/simulation_reporter.hpp"
 
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <print>
 #include <string>
@@ -23,24 +27,26 @@ namespace
 
     MultiLevelQueue create_default_dataset()
     {
-        MultiLevelQueue mlq_data;
+        auto built = MultiLevelQueueBuilder{}
+                         .add_level(1, "System Process", SchedulingPolicy::RoundRobin, 2)
+                         .with_process(101, "init_daemon", 0, 4)
+                         .with_process(102, "kernel_irq", 1, 3)
+                         .add_level(2, "Interactive Process", SchedulingPolicy::RoundRobin, 4)
+                         .with_process(201, "text_editor", 1, 5)
+                         .with_process(202, "web_browser", 2, 6)
+                         .add_level(3, "Batch Process", SchedulingPolicy::FCFS)
+                         .with_process(301, "log_archiver", 0, 4)
+                         .with_process(302, "backup_worker", 3, 3)
+                         .add_level(4, "Background Process", SchedulingPolicy::SJF)
+                         .with_process(401, "disk_indexer", 2, 5)
+                         .build();
 
-        require_ok(mlq_data.add_queue_level(1, "System Process", SchedulingPolicy::RoundRobin, 2),
-                   "add_queue_level P1");
-        require_ok(mlq_data.add_queue_level(2, "Interactive Process", SchedulingPolicy::RoundRobin, 4),
-                   "add_queue_level P2");
-        require_ok(mlq_data.add_queue_level(3, "Batch Process", SchedulingPolicy::FCFS), "add_queue_level P3");
-        require_ok(mlq_data.add_queue_level(4, "Background Process", SchedulingPolicy::SJF), "add_queue_level P4");
-
-        require_ok(mlq_data.enqueue_process(1, ProcessControlBlock(101, "init_daemon", 0, 4)), "enqueue PID 101");
-        require_ok(mlq_data.enqueue_process(1, ProcessControlBlock(102, "kernel_irq", 1, 3)), "enqueue PID 102");
-        require_ok(mlq_data.enqueue_process(2, ProcessControlBlock(201, "text_editor", 1, 5)), "enqueue PID 201");
-        require_ok(mlq_data.enqueue_process(2, ProcessControlBlock(202, "web_browser", 2, 6)), "enqueue PID 202");
-        require_ok(mlq_data.enqueue_process(3, ProcessControlBlock(301, "log_archiver", 0, 4)), "enqueue PID 301");
-        require_ok(mlq_data.enqueue_process(3, ProcessControlBlock(302, "backup_worker", 3, 3)), "enqueue PID 302");
-        require_ok(mlq_data.enqueue_process(4, ProcessControlBlock(401, "disk_indexer", 2, 5)), "enqueue PID 401");
-
-        return mlq_data;
+        if (!built.has_value())
+        {
+            std::println(stderr, "Error create_default_dataset: {}", built.error());
+            return {};
+        }
+        return std::move(*built);
     }
 
     void print_section(std::string_view title)
@@ -144,7 +150,7 @@ namespace
         }
     }
 
-    void print_menu()
+    void print_menu(const std::size_t undo_depth)
     {
         std::println("\n==================== MLQ CPU SCHEDULER (MLL) ====================");
         std::println(" [A. Parent — Queue Level]");
@@ -159,11 +165,13 @@ namespace
         std::println("  8. Cari Proses di Level    (find_process_in_level)");
         std::println("  9. Cari Proses Global      (locate_process)");
         std::println(" 10. Tampilkan Proses per Level (print_level_processes)");
-        std::println(" [C. Print & Fitur OS]");
+        std::println(" [C. Print, Simulasi & Design Patterns]");
         std::println(" 11. Tampilkan Keseluruhan MLQ (Ringkas / Detail)");
-        std::println(" 12. Jalankan Simulasi MLQ + GANTT Chart + Metrik OS");
-        std::println(" 13. Muat Ulang Dataset Contoh (4 Parent, 7 Child)");
+        std::println(" 12. Jalankan Simulasi MLQ + GANTT Chart + Metrik OS (ASCII)");
+        std::println(" 13. Muat Ulang Dataset Contoh (Builder: 4 Parent, 7 Child)");
         std::println(" 14. Jalankan Demo Pengujian Manual Otomatis");
+        std::println(" 15. Undo Operasi Terakhir (Command History: {})", undo_depth);
+        std::println(" 16. Export Laporan Simulasi (Markdown / CSV)");
         std::println("  0. Keluar");
         std::println("=================================================================");
     }
@@ -171,13 +179,18 @@ namespace
     void run_interactive_cli()
     {
         MultiLevelQueue mlq_data = create_default_dataset();
+        CommandInvoker invoker;
+        const AsciiSimulationReporter ascii_reporter;
+        const MarkdownSimulationReporter markdown_reporter;
+        const CsvSimulationReporter csv_reporter;
+
         std::println("Dataset awal dimuat: {} queue level, {} proses.",
                      mlq_data.level_count(),
                      mlq_data.total_process_count());
 
         while (true)
         {
-            print_menu();
+            print_menu(invoker.history_size());
             const auto choice_opt = read_int("Pilih menu: ");
             if (!choice_opt.has_value())
             {
@@ -218,7 +231,9 @@ namespace
                     {
                         quantum = read_int("Time quantum (> 0): ");
                     }
-                    if (const auto res = mlq_data.add_queue_level(*prio, name, *policy, quantum); res.has_value())
+                    auto cmd = std::make_unique<AddQueueLevelCommand>(
+                        mlq_data, static_cast<LevelPriority>(*prio), name, *policy, quantum);
+                    if (const auto res = invoker.execute(std::move(cmd)); res.has_value())
                     {
                         std::println("Queue level '{}' (P{}) berhasil ditambahkan.", name, *prio);
                     }
@@ -236,7 +251,8 @@ namespace
                         std::println("Input tidak valid.");
                         break;
                     }
-                    if (const auto res = mlq_data.remove_queue_level(*prio); res.has_value())
+                    auto cmd = std::make_unique<RemoveQueueLevelCommand>(mlq_data, static_cast<LevelPriority>(*prio));
+                    if (const auto res = invoker.execute(std::move(cmd)); res.has_value())
                     {
                         std::println("Queue level P{} beserta seluruh prosesnya berhasil dihapus.", *prio);
                     }
@@ -277,7 +293,9 @@ namespace
                         break;
                     }
                     ProcessControlBlock pcb(*pid, name, *arrival, *burst);
-                    if (const auto res = mlq_data.enqueue_process(*prio, std::move(pcb)); res.has_value())
+                    auto cmd = std::make_unique<EnqueueProcessCommand>(
+                        mlq_data, static_cast<LevelPriority>(*prio), std::move(pcb));
+                    if (const auto res = invoker.execute(std::move(cmd)); res.has_value())
                     {
                         std::println("Proses '{}' (PID {}) berhasil dimasukkan ke Level P{}.", name, *pid, *prio);
                     }
@@ -295,9 +313,10 @@ namespace
                         std::println("Input tidak valid.");
                         break;
                     }
-                    if (const auto res = mlq_data.dequeue_process(*prio); res.has_value())
+                    DequeueProcessCommand cmd(mlq_data, static_cast<LevelPriority>(*prio));
+                    if (const auto res = cmd.execute(); res.has_value())
                     {
-                        std::println("Proses dikeluarkan (FIFO): {}", *res);
+                        std::println("Proses dikeluarkan (FIFO): {}", *cmd.dequeued_process());
                     }
                     else
                     {
@@ -314,9 +333,12 @@ namespace
                         std::println("Input tidak valid.");
                         break;
                     }
-                    if (const auto res = mlq_data.terminate_process(*prio, *pid); res.has_value())
+                    auto cmd =
+                        std::make_unique<TerminateProcessCommand>(mlq_data, static_cast<LevelPriority>(*prio), *pid);
+                    const auto* raw_cmd = cmd.get();
+                    if (const auto res = invoker.execute(std::move(cmd)); res.has_value())
                     {
-                        std::println("Proses dihentikan: {}", *res);
+                        std::println("Proses dihentikan: {}", *raw_cmd->terminated_process());
                     }
                     else
                     {
@@ -333,7 +355,7 @@ namespace
                         std::println("Input tidak valid.");
                         break;
                     }
-                    if (const auto* pcb = mlq_data.find_process_in_level(*prio, *pid))
+                    if (const auto* pcb = mlq_data.find_process_in_level(static_cast<LevelPriority>(*prio), *pid))
                     {
                         std::println("Ditemukan di Level P{}: {:v}", *prio, *pcb);
                     }
@@ -367,7 +389,8 @@ namespace
                         std::println("Input tidak valid.");
                         break;
                     }
-                    if (const auto res = mlq_data.print_level_processes(*prio); !res.has_value())
+                    if (const auto res = mlq_data.print_level_processes(static_cast<LevelPriority>(*prio));
+                        !res.has_value())
                     {
                         std::println("Gagal: {}", res.error());
                     }
@@ -383,13 +406,14 @@ namespace
                 }
             case 12:
                 {
-                    const auto result = MLQScheduler::simulate(mlq_data);
-                    MLQScheduler::print_report(result);
+                    auto cmd = std::make_unique<RunSimulationCommand>(mlq_data, ascii_reporter);
+                    require_ok(invoker.execute(std::move(cmd)), "RunSimulation");
                     break;
                 }
             case 13:
                 {
                     mlq_data = create_default_dataset();
+                    invoker.clear_history();
                     std::println("Dataset contoh (4 Parent, 7 Child) berhasil dimuat ulang.");
                     mlq_data.print_all();
                     break;
@@ -397,6 +421,34 @@ namespace
             case 14:
                 {
                     run_automated_demo();
+                    break;
+                }
+            case 15:
+                {
+                    if (const auto undone = invoker.undo_last(); undone.has_value())
+                    {
+                        std::println("Berhasil undo perintah: {}", *undone);
+                    }
+                    else
+                    {
+                        std::println("Tidak ada operasi yang bisa di-undo.");
+                    }
+                    break;
+                }
+            case 16:
+                {
+                    std::println("Pilih Format Laporan:\n  1. Markdown\n  2. CSV");
+                    const auto fmt_choice = read_int("Pilihan (1-2): ");
+                    if (!fmt_choice.has_value() || (*fmt_choice != 1 && *fmt_choice != 2))
+                    {
+                        std::println("Format tidak valid.");
+                        break;
+                    }
+                    const ISimulationReporter& reporter = (*fmt_choice == 1)
+                                                              ? static_cast<const ISimulationReporter&>(markdown_reporter)
+                                                              : static_cast<const ISimulationReporter&>(csv_reporter);
+                    auto cmd = std::make_unique<RunSimulationCommand>(mlq_data, reporter);
+                    require_ok(invoker.execute(std::move(cmd)), "ExportSimulation");
                     break;
                 }
             default:

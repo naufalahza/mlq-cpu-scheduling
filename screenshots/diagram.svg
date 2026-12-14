@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 1144 1343" width="1144" height="1343" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,ui-monospace, SFMono-Regular, &quot;Cascadia Code&quot;, &quot;IBM Plex Mono&quot;, &quot;Roboto Mono&quot;, &quot;DejaVu Sans Mono&quot;, &quot;Liberation Mono&quot;, Menlo, Monaco, &quot;Consolas&quot;, &quot;Source Code Pro&quot;, monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,-apple-system, BlinkMacSystemFont, &quot;Inter Variable&quot;, Inter, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="flowchart">
+  <g class="pele-clusters">
+    <g class="pele-cluster" data-id="Child4">
+      <rect x="8" y="928.5" width="253.05" height="267" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/>
+    </g>
+    <g class="pele-cluster" data-id="Child3">
+      <rect x="301.05" y="928.5" width="252.6" height="406" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/>
+    </g>
+    <g class="pele-cluster" data-id="Child2">
+      <rect x="593.65" y="928.5" width="252.47" height="406" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/>
+    </g>
+    <g class="pele-cluster" data-id="Child1">
+      <rect x="886.12" y="928.5" width="249.22" height="406" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/>
+    </g>
+    <g class="pele-cluster" data-id="ParentList">
+      <rect x="266.23" y="104" width="449.5" height="704" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/>
+    </g>
+  </g>
+  <g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">
+    <g class="pele-edge" data-id="L_Head_P1_0">
+      <path d="M597.33,56L597.33,157"/>
+      <path class="pele-marker" d="M597.33,164L593.97,156L600.69,156Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P1_P2_0">
+      <path d="M530.84,230L530.84,296"/>
+      <path class="pele-marker" d="M530.84,303L527.48,295L534.2,295Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P2_P3_0">
+      <path d="M473.4,369L473.4,435"/>
+      <path class="pele-marker" d="M473.4,442L470.04,434L476.76,434Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P3_P4_0">
+      <path d="M403.9,508L403.9,574"/>
+      <path class="pele-marker" d="M403.9,581L400.54,573L407.26,573Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P4_PNull_0">
+      <path d="M368.97,647L368.97,713"/>
+      <path class="pele-marker" d="M368.97,720L365.61,712L372.33,712Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C11_C12_0">
+      <path d="M1010.72,1054.5L1010.72,1120.5"/>
+      <path class="pele-marker" d="M1010.72,1127.5L1007.36,1119.5L1014.08,1119.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C12_N1_0">
+      <path d="M1010.72,1193.5L1010.72,1259.5"/>
+      <path class="pele-marker" d="M1010.72,1266.5L1007.36,1258.5L1014.08,1258.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C21_C22_0">
+      <path d="M719.88,1054.5L719.88,1120.5"/>
+      <path class="pele-marker" d="M719.88,1127.5L716.52,1119.5L723.24,1119.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C22_N2_0">
+      <path d="M719.88,1193.5L719.88,1259.5"/>
+      <path class="pele-marker" d="M719.88,1266.5L716.52,1258.5L723.24,1258.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C31_C32_0">
+      <path d="M427.35,1054.5L427.35,1120.5"/>
+      <path class="pele-marker" d="M427.35,1127.5L423.99,1119.5L430.71,1119.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C32_N3_0">
+      <path d="M427.35,1193.5L427.35,1259.5"/>
+      <path class="pele-marker" d="M427.35,1266.5L423.99,1258.5L430.71,1258.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_C41_N4_0">
+      <path d="M134.53,1054.5L134.53,1120.5"/>
+      <path class="pele-marker" d="M134.53,1127.5L131.17,1119.5L137.89,1119.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P1_C11_0">
+      <path d="M674.83,230L674.83,808C674.83,825.36 738.65,836 842.78,836C946.9,836 1010.72,851.2 1010.72,876L1010.72,981.5" stroke-dasharray="3 4"/>
+      <path class="pele-marker" d="M1010.72,988.5L1007.36,980.5L1014.08,980.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P2_C21_0">
+      <path d="M604.34,369L604.34,808C604.34,832.8 626.29,848 662.11,848C697.93,848 719.88,858.64 719.88,876L719.88,981.5" stroke-dasharray="3 4"/>
+      <path class="pele-marker" d="M719.88,988.5L716.52,980.5L723.24,980.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P3_C31_0">
+      <path d="M542.89,508L542.89,808C542.89,832.8 520.94,848 485.12,848C449.3,848 427.35,858.64 427.35,876L427.35,981.5" stroke-dasharray="3 4"/>
+      <path class="pele-marker" d="M427.35,988.5L423.99,980.5L430.71,980.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+    <g class="pele-edge" data-id="L_P4_C41_0">
+      <path d="M469.4,647L469.4,808C469.4,825.36 405.77,836 301.96,836C198.15,836 134.53,851.2 134.53,876L134.53,981.5" stroke-dasharray="3 4"/>
+      <path class="pele-marker" d="M134.53,988.5L131.17,980.5L137.89,980.5Z" fill="var(--_l)" stroke="none"/>
+    </g>
+  </g>
+  <g class="pele-cluster-titles">
+    <g class="pele-cluster-title" data-id="Child4">
+      <text fill="none" stroke="color-mix(in srgb,var(--_a) 50%,var(--_bg))" stroke-width="5" stroke-linejoin="round" x="134.53" y="954.1" text-anchor="middle">ReadyQueue P4 (ADT Queue)</text>
+      <text class="pele-cluster-label" fill="var(--_m)" x="134.53" y="954.1" text-anchor="middle">ReadyQueue P4 (ADT Queue)</text>
+    </g>
+    <g class="pele-cluster-title" data-id="Child3">
+      <text fill="none" stroke="color-mix(in srgb,var(--_a) 50%,var(--_bg))" stroke-width="5" stroke-linejoin="round" x="427.35" y="954.1" text-anchor="middle">ReadyQueue P3 (ADT Queue)</text>
+      <text class="pele-cluster-label" fill="var(--_m)" x="427.35" y="954.1" text-anchor="middle">ReadyQueue P3 (ADT Queue)</text>
+    </g>
+    <g class="pele-cluster-title" data-id="Child2">
+      <text fill="none" stroke="color-mix(in srgb,var(--_a) 50%,var(--_bg))" stroke-width="5" stroke-linejoin="round" x="719.88" y="954.1" text-anchor="middle">ReadyQueue P2 (ADT Queue)</text>
+      <text class="pele-cluster-label" fill="var(--_m)" x="719.88" y="954.1" text-anchor="middle">ReadyQueue P2 (ADT Queue)</text>
+    </g>
+    <g class="pele-cluster-title" data-id="Child1">
+      <text fill="none" stroke="color-mix(in srgb,var(--_a) 50%,var(--_bg))" stroke-width="5" stroke-linejoin="round" x="1010.72" y="954.1" text-anchor="middle">ReadyQueue P1 (ADT Queue)</text>
+      <text class="pele-cluster-label" fill="var(--_m)" x="1010.72" y="954.1" text-anchor="middle">ReadyQueue P1 (ADT Queue)</text>
+    </g>
+    <g class="pele-cluster-title" data-id="ParentList">
+      <text fill="none" stroke="color-mix(in srgb,var(--_a) 50%,var(--_bg))" stroke-width="5" stroke-linejoin="round" x="490.98" y="129.6" text-anchor="middle">Parent Linked List (PriorityQueueLevel, terurut prioritas)</text>
+      <text class="pele-cluster-label" fill="var(--_m)" x="490.98" y="129.6" text-anchor="middle">Parent Linked List (PriorityQueueLevel, terurut prioritas)</text>
+    </g>
+  </g>
+  <g class="pele-edge-labels" font-size="14">
+    <g class="pele-edge-label" data-id="L_P1_P2_0">
+      <rect x="509.34" y="252.5" width="43" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="530.84" y="267.9" text-anchor="middle">next_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P2_P3_0">
+      <rect x="451.9" y="391.5" width="43" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="473.4" y="406.9" text-anchor="middle">next_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P3_P4_0">
+      <rect x="382.4" y="530.5" width="43" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="403.9" y="545.9" text-anchor="middle">next_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P4_PNull_0">
+      <rect x="347.47" y="669.5" width="43" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="368.97" y="684.9" text-anchor="middle">next_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C11_C12_0">
+      <rect x="992.42" y="1077" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="1010.72" y="1092.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C12_N1_0">
+      <rect x="992.42" y="1216" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="1010.72" y="1231.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C21_C22_0">
+      <rect x="701.58" y="1077" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="719.88" y="1092.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C22_N2_0">
+      <rect x="701.58" y="1216" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="719.88" y="1231.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C31_C32_0">
+      <rect x="409.04" y="1077" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="427.35" y="1092.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C32_N3_0">
+      <rect x="409.04" y="1216" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="427.35" y="1231.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_C41_N4_0">
+      <rect x="116.22" y="1077" width="36.62" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="134.53" y="1092.4" text-anchor="middle">next</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P1_C11_0">
+      <rect x="938.85" y="878" width="143.75" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="1010.72" y="893.4" text-anchor="middle">ready_queue . head_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P2_C21_0">
+      <rect x="648.01" y="878" width="143.75" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="719.88" y="893.4" text-anchor="middle">ready_queue . head_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P3_C31_0">
+      <rect x="355.48" y="878" width="143.75" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="427.35" y="893.4" text-anchor="middle">ready_queue . head_</text>
+    </g>
+    <g class="pele-edge-label" data-id="L_P4_C41_0">
+      <rect x="62.65" y="878" width="143.75" height="21" rx="3" fill="var(--_bg)"/>
+      <text x="134.53" y="893.4" text-anchor="middle">ready_queue . head_</text>
+    </g>
+  </g>
+  <g class="pele-nodes">
+    <g class="pele-node pele-shape-rect" data-id="Head" transform="translate(597.33,32)">
+      <rect x="-108.61" y="-24" width="217.22" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" x="0" y="5.6" text-anchor="middle">MultiLevelQueue::head_</text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="P1" transform="translate(597.33,197)">
+      <rect x="-91.71" y="-33" width="183.42" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">P1: System Process</tspan><tspan x="0" y="16.1">(Round Robin, q=2)</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="P2" transform="translate(530.84,336)">
+      <rect x="-104.97" y="-33" width="209.95" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">P2: Interactive Process</tspan><tspan x="0" y="16.1">(Round Robin, q=4)</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="P3" transform="translate(473.4,475)">
+      <rect x="-86.89" y="-33" width="173.78" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">P3: Batch Process</tspan><tspan x="0" y="16.1">(FCFS)</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="P4" transform="translate(403.9,614)">
+      <rect x="-110.99" y="-33" width="221.98" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">P4: Background Process</tspan><tspan x="0" y="16.1">(SJF)</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="PNull" transform="translate(368.97,744)">
+      <rect x="-41.87" y="-24" width="83.73" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" x="0" y="5.6" text-anchor="middle">nullptr</text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C11" transform="translate(1010.72,1021.5)">
+      <rect x="-96.99" y="-33" width="193.98" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">init_daemon</tspan><tspan x="0" y="16.1">PID=101, AT=0, BT=4</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C12" transform="translate(1010.72,1160.5)">
+      <rect x="-96.8" y="-33" width="193.6" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">kernel_irq</tspan><tspan x="0" y="16.1">PID=102, AT=1, BT=3</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="N1" transform="translate(1010.72,1290.5)">
+      <rect x="-41.87" y="-24" width="83.73" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" x="0" y="5.6" text-anchor="middle">nullptr</text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C21" transform="translate(719.88,1021.5)">
+      <rect x="-96.61" y="-33" width="193.22" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">text_editor</tspan><tspan x="0" y="16.1">PID=201, AT=1, BT=5</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C22" transform="translate(719.88,1160.5)">
+      <rect x="-100.07" y="-33" width="200.13" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">web_browser</tspan><tspan x="0" y="16.1">PID=202, AT=2, BT=6</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="N2" transform="translate(719.88,1290.5)">
+      <rect x="-41.87" y="-24" width="83.73" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" x="0" y="5.6" text-anchor="middle">nullptr</text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C31" transform="translate(427.35,1021.5)">
+      <rect x="-98.68" y="-33" width="197.37" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">log_archiver</tspan><tspan x="0" y="16.1">PID=301, AT=0, BT=4</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C32" transform="translate(427.35,1160.5)">
+      <rect x="-100" y="-33" width="200" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">backup_worker</tspan><tspan x="0" y="16.1">PID=302, AT=3, BT=3</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="N3" transform="translate(427.35,1290.5)">
+      <rect x="-41.87" y="-24" width="83.73" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" x="0" y="5.6" text-anchor="middle">nullptr</text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="C41" transform="translate(134.53,1021.5)">
+      <rect x="-98.53" y="-33" width="197.05" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">disk_indexer</tspan><tspan x="0" y="16.1">PID=401, AT=2, BT=5</tspan></text>
+    </g>
+    <g class="pele-node pele-shape-rect" data-id="N4" transform="translate(134.53,1151.5)">
+      <rect x="-41.87" y="-24" width="83.73" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/>
+      <text class="pele-label" x="0" y="5.6" text-anchor="middle">nullptr</text>
+    </g>
+  </g>
+</svg>

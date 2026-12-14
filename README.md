@@ -1,8 +1,8 @@
 # Multi-Level Queue (MLQ) CPU Scheduling
 
-Implementasi struktur data **Multi Linked List (MLL)** untuk memodelkan algoritma **Multi-Level Queue (MLQ) CPU
-Scheduling** pada Sistem Operasi menggunakan **C++23**, **CMake**, **vcpkg** (git submodule), dan
-**GoogleTest**.
+Implementasi struktur data berorientasi objek **Multi Linked List (MLL)** untuk memodelkan algoritma **Multi-Level
+Queue (MLQ) CPU
+Scheduling** pada Sistem Operasi menggunakan **C++23**, **CMake**, **vcpkg** (git submodule), dan **GoogleTest**.
 
 ---
 
@@ -31,14 +31,20 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 
 ### Arsitektur Modul
 
-| File                                                               | Peran                                                                                                                                                              |
-|--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `include/mlq/pcb.hpp`                                              | Definisi `ProcessControlBlock`, `ProcessState`, `SchedulingPolicy`, metrik PCB, dan spesialisasi `std::formatter`.                                                 |
-| `include/mlq/ready_queue.hpp`<br>`src/ready_queue.cpp`             | ADT `ReadyQueue` berbasis Singly Linked List (`std::unique_ptr<ProcessNode>` + `tail_`), destruktor iteratif, *deep copy*, dan *forward iterator* (`std::ranges`). |
-| `include/mlq/multi_level_queue.hpp`<br>`src/multi_level_queue.cpp` | Struktur MLL `MultiLevelQueue` beserta seluruh operasi Parent, Child, Pencarian Global, dan `std::formatter` / `operator<<`.                                       |
-| `include/mlq/mlq_scheduler.hpp`<br>`src/mlq_scheduler.cpp`         | Simulator penjadwalan MLQ (*fixed-priority preemptive* antar-level + RR/FCFS/SJF intra-level), renderer ASCII GANTT Chart, dan tabel metrik OS.                    |
-| `main.cpp`                                                         | CLI interaktif (14 menu) dan mode pengujian manual otomatis (`--demo`) dengan dataset default 4 Parent & 7 Child.                                                  |
-| `tests/*.cpp`                                                      | 14 unit test otomatis menggunakan GoogleTest (`CTest`).                                                                                                            |
+| File                                                                         | Peran                                                                                                                                                              |
+|------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `include/mlq/pcb.hpp`                                                        | Definisi `ProcessControlBlock`, `ProcessState`, `SchedulingPolicy`, metrik PCB, dan spesialisasi `std::formatter` (*Adapter*).                                     |
+| `include/mlq/ready_queue.hpp`<br>`src/ready_queue.cpp`                       | ADT `ReadyQueue` berbasis Singly Linked List (`std::unique_ptr<ProcessNode>` + `tail_`), destruktor iteratif, *deep copy*, dan *forward iterator* (*Iterator*).    |
+| `include/mlq/multi_level_queue.hpp`<br>`src/multi_level_queue.cpp`           | Struktur MLL `MultiLevelQueue` (*Facade*) beserta seluruh operasi Parent, Child, Pencarian Global, *Iterator*, dan `std::formatter` / `operator<<`.                |
+| `include/mlq/scheduling_strategy.hpp`<br>`src/scheduling_strategy.cpp`       | *Strategy* (`ISchedulingStrategy`: `RoundRobinStrategy`, `FCFSStrategy`, `SJFStrategy`) dan *Factory Method* (`ISchedulingStrategyFactory`).                       |
+| `include/mlq/simulation_types.hpp`                                           | Tipe data hasil simulasi (`GanttSegment`, `CompletedProcessRecord`, `SchedulingMetrics`, `SimulationResult`).                                                      |
+| `include/mlq/scheduler_observer.hpp`<br>`src/scheduler_observer.cpp`         | *Observer* (`ISchedulerObserver`: `GanttChartCollector`, `MetricsCollector`, `TraceLogObserver`) untuk event siklus hidup simulasi.                                |
+| `include/mlq/simulation_reporter.hpp`<br>`src/simulation_reporter.cpp`       | *Strategy* pelaporan (`ISimulationReporter`: `AsciiSimulationReporter`, `MarkdownSimulationReporter`, `CsvSimulationReporter`).                                    |
+| `include/mlq/mlq_builder.hpp`<br>`src/mlq_builder.cpp`                       | *Builder* (`MultiLevelQueueBuilder`) dengan *fluent API* untuk konstruksi `MultiLevelQueue` secara deklaratif.                                                     |
+| `include/mlq/mlq_scheduler.hpp`<br>`src/mlq_scheduler.cpp`                   | Simulator penjadwalan MLQ (*fixed-priority preemptive* antar-level) yang mengoordinasikan *Strategy*, *Factory Method*, *Observer*, dan *Reporter*.                |
+| `include/mlq/commands.hpp`<br>`src/commands.cpp`                             | *Command* (`ICommand`, `CommandInvoker`, serta command konkret dengan dukungan *Undo* history).                                                                    |
+| `main.cpp`                                                                   | CLI interaktif (16 menu berbasis *Command* & *Builder*) dan mode pengujian manual otomatis (`--demo`) dengan dataset default 4 Parent & 7 Child.                   |
+| `tests/*.cpp`                                                                | 20 unit test otomatis menggunakan GoogleTest (`CTest`), termasuk suite `DesignPatternsTest`.                                                                       |
 
 ### Pemetaan Operasi MLL ke API Domain MLQ
 
@@ -51,7 +57,8 @@ terpisah berdasarkan tingkat prioritas tetap (*fixed priority*):
 
 ### Penerapan *Rule of Five* (*The Big Five*)
 
-Berdasarkan buku *Data Structures and Algorithm Analysis in C++* (Mark Allen Weiss, Bab 1.5.5 *The Big Five*), kelas yang
+Berdasarkan buku *Data Structures and Algorithm Analysis in C++* (Mark Allen Weiss, Bab 1.5.5 *The Big Five*), kelas
+yang
 mengelola struktur *linked list* tidak cukup mengandalkan fungsi spesial bawaan kompiler (*shallow copy* hanya menyalin
 pointer dan berisiko menyebabkan *dangling pointer*, *double free*, atau *stack overflow* saat destruksi rantai
 `std::unique_ptr` yang panjang). Kedua struktur utama pada proyek ini—[`ReadyQueue`](include/mlq/ready_queue.hpp)
@@ -59,7 +66,8 @@ pointer dan berisiko menyebabkan *dangling pointer*, *double free*, atau *stack 
 fungsi spesial secara eksplisit:
 
 1. **Destructor (`~ReadyQueue()`, `~MultiLevelQueue()`)**: Memanggil `clear()` untuk melepaskan seluruh node secara
-   iteratif satu per satu, menghindari rekursi *call-stack* yang terjadi jika mengandalkan destruktor *default* pada rantai
+   iteratif satu per satu, menghindari rekursi *call-stack* yang terjadi jika mengandalkan destruktor *default* pada
+   rantai
    `std::unique_ptr`.
 2. **Copy Constructor (`ReadyQueue(const ReadyQueue&)`, `MultiLevelQueue(const MultiLevelQueue&)`)**: Melakukan *deep
    copy* dengan mengalokasikan node baru untuk setiap elemen. Pada `ReadyQueue`, setiap `pcb` di-`enqueue` ulang beserta
@@ -67,13 +75,32 @@ fungsi spesial secara eksplisit:
    termasuk `ready_queue` di dalamnya. Fitur ini juga dimanfaatkan oleh `MLQScheduler::simulate` agar simulasi tidak
    merusak struktur MLQ asli.
 3. **Copy Assignment (`operator=(const ReadyQueue&)`, `operator=(const MultiLevelQueue&)`)**: Menggunakan idiom
-   *copy-and-move* (memeriksa *self-assignment* `this != &other`, membuat salinan lokal `copy(other)`, lalu memindahkannya
+   *copy-and-move* (memeriksa *self-assignment* `this != &other`, membuat salinan lokal `copy(other)`, lalu
+   memindahkannya
    dengan `*this = std::move(copy)`) sehingga aman dari kebocoran memori.
 4. **Move Constructor (`ReadyQueue(ReadyQueue&&) noexcept`, `MultiLevelQueue(MultiLevelQueue&&) noexcept`)**:
-   Memindahkan kepemilikan `head_` dengan `std::move` dan mereset atribut sumber (`tail_` menjadi `nullptr`, serta `size_` /
+   Memindahkan kepemilikan `head_` dengan `std::move` dan mereset atribut sumber (`tail_` menjadi `nullptr`, serta
+   `size_` /
    `level_count_` menjadi `0` melalui `std::exchange`) pada kompleksitas $\mathcal{O}(1)$ tanpa menyalin node.
 5. **Move Assignment (`operator=(ReadyQueue&&) noexcept`, `operator=(MultiLevelQueue&&) noexcept`)**: Memeriksa
    *self-assignment*, memanggil `clear()` untuk membebaskan node lama, lalu memindahkan `head_` dan mereset sumbernya.
+
+### Penerapan *Design Patterns* (Gang of Four / GoF)
+
+Untuk memastikan arsitektur kode bersifat *reusable*, *extensible* (*Open/Closed Principle*), dan mudah diuji secara
+terpisah, proyek ini mengimplementasikan delapan pola desain dari buku klasik *Design Patterns: Elements of Reusable
+Object-Oriented Software* (Gamma dkk., 1994):
+
+| Design Pattern | Kategori GoF | Komponen & File Utama | Tujuan & Manfaat *Reusability* |
+|---|---|---|---|
+| **Strategy** | Behavioral | `ISchedulingStrategy` (`RoundRobinStrategy`, `FCFSStrategy`, `SJFStrategy`) di [`scheduling_strategy.hpp`](include/mlq/scheduling_strategy.hpp); `ISimulationReporter` (`AsciiSimulationReporter`, `MarkdownSimulationReporter`, `CsvSimulationReporter`) di [`simulation_reporter.hpp`](include/mlq/simulation_reporter.hpp) | Mengenkapsulasi algoritma penjadwalan intra-level dan format pelaporan sehingga kebijakan baru (misal *SRTF*/*LJF*) atau format export baru dapat ditambahkan tanpa mengubah `MLQScheduler`. |
+| **Factory Method** | Creational | `ISchedulingStrategyFactory`, `DefaultSchedulingStrategyFactory` di [`scheduling_strategy.hpp`](include/mlq/scheduling_strategy.hpp) | Memusatkan validasi dan instansiasi objek `ISchedulingStrategy` serta memungkinkan injeksi factory kustom ke `MLQScheduler`. |
+| **Observer** | Behavioral | `ISchedulerObserver` (`GanttChartCollector`, `MetricsCollector`, `TraceLogObserver`) di [`scheduler_observer.hpp`](include/mlq/scheduler_observer.hpp) | Memisahkan loop inti simulasi dari pencatatan GANTT chart, kalkulasi metrik OS, dan *execution trace* sehingga observer kustom dapat dipasang/dilepas secara dinamis. |
+| **Command** | Behavioral | `ICommand`, `CommandInvoker`, `AddQueueLevelCommand`, `RemoveQueueLevelCommand`, `EnqueueProcessCommand`, `DequeueProcessCommand`, `TerminateProcessCommand`, `RunSimulationCommand` di [`commands.hpp`](include/mlq/commands.hpp) | Membungkus operasi MLQ menjadi objek mandiri yang dapat digunakan ulang lintas antarmuka (CLI, skrip, pengujian) serta mendukung *undo history stack*. |
+| **Builder** | Creational | `MultiLevelQueueBuilder` di [`mlq_builder.hpp`](include/mlq/mlq_builder.hpp) | Menyediakan *fluent API* (`.add_level(...).with_process(...).build()`) untuk membangun skenario `MultiLevelQueue` secara bersih dengan akumulasi validasi `std::expected`. |
+| **Iterator** | Behavioral | `ReadyQueue::Iterator` / `ConstIterator` di [`ready_queue.hpp`](include/mlq/ready_queue.hpp), `MultiLevelQueue::Iterator` / `ConstIterator` di [`multi_level_queue.hpp`](include/mlq/multi_level_queue.hpp) | Menyediakan traversal standar (`std::forward_iterator`, `std::ranges`) tanpa mengekspos detail internal pointer node linked list. |
+| **Facade** | Structural | `MultiLevelQueue` di [`multi_level_queue.hpp`](include/mlq/multi_level_queue.hpp) dan `MLQScheduler::print_report` di [`mlq_scheduler.hpp`](include/mlq/mlq_scheduler.hpp) | Menyediakan antarmuka tingkat tinggi yang menyederhanakan koordinasi *parent/child linked list*, validasi, dan subsistem pelaporan. |
+| **Adapter** | Structural | Spesialisasi `std::formatter<T>` dan `operator<<` di [`pcb.hpp`](include/mlq/pcb.hpp), [`ready_queue.hpp`](include/mlq/ready_queue.hpp), [`multi_level_queue.hpp`](include/mlq/multi_level_queue.hpp), [`simulation_types.hpp`](include/mlq/simulation_types.hpp) | Mengadaptasi tipe domain MLQ agar kompatibel langsung dengan antarmuka standar C++23 (`std::format`, `std::println`, `std::ostream`). |
 
 ### Cara Build & Menjalankan
 
@@ -102,8 +129,8 @@ ctest --preset mingw-debug --output-on-failure
 
 ### A. Output Pengujian Otomatis (`ctest --preset mingw-debug`)
 
-Seluruh **14/14** unit test pada suite `ProcessControlBlockTest`, `ReadyQueueTest`, `MultiLevelQueueTest`, dan
-`MLQSchedulerTest` lulus tanpa warning (`-Wall -Wextra -Wpedantic`).
+Seluruh **20/20** unit test pada suite `ProcessControlBlockTest`, `ReadyQueueTest`, `MultiLevelQueueTest`,
+`MLQSchedulerTest`, dan `DesignPatternsTest` lulus tanpa warning (`-Wall -Wextra -Wpedantic`).
 
 ### B. Output Pengujian Manual (`tubes.exe --demo`)
 
@@ -209,8 +236,9 @@ Notasi variabel:
    Scheduling**, di mana *parent list* menjaga hierarki prioritas dan *child list* mengimplementasikan ADT Queue
    berbasis Linked List dengan operasi FIFO $\mathcal{O}(1)$.
 2. Penggunaan **C++23** (`std::unique_ptr`, `std::expected`, `std::optional`, `std::formatter`, `std::println`, dan
-   `std::ranges`) menghasilkan implementasi yang aman dari *memory leak*, ekspresif, serta tervalidasi ketat melalui 14
-   unit test otomatis GoogleTest.
+   `std::ranges`) bersama delapan pola **Design Patterns (GoF)** (*Strategy*, *Factory Method*, *Observer*, *Command*,
+   *Builder*, *Iterator*, *Facade*, dan *Adapter*) menghasilkan implementasi yang *reusable*, aman dari *memory leak*,
+   serta tervalidasi ketat melalui 20 unit test otomatis GoogleTest.
 3. Penambahan fitur simulator MLQ, visualisasi GANTT Chart, dan kalkulasi metrik OS memperlihatkan
    langsung cara kerja dan *trade-off* (responsivitas tinggi vs potensi *starvation*) dari MLQ dalam Sistem Operasi
    nyata.
@@ -219,7 +247,13 @@ Notasi variabel:
 
 ## Referensi
 
-* Mark Allen Weiss — *Data Structures and Algorithm Analysis in C++* (4th Edition, Pearson, 2014), Bab 1 (*The Big Five*)
+* Erich Gamma, Richard Helm, Ralph Johnson, & John Vlissides — *Design Patterns: Elements of Reusable Object-Oriented
+  Software* (Addison-Wesley Professional, 1994, ISBN 978-0201633610):
+  * *Creational Patterns*: Factory Method (hal. 107), Builder (hal. 97).
+  * *Structural Patterns*: Adapter (hal. 139), Facade (hal. 185).
+  * *Behavioral Patterns*: Command (hal. 233), Iterator (hal. 257), Observer (hal. 293), Strategy (hal. 315).
+* Mark Allen Weiss — *Data Structures and Algorithm Analysis in C++* (4th Edition, Pearson, 2014), Bab 1 (*The Big
+  Five*)
   dan Bab 3 (*Lists, Stacks, and Queues*).
 * GeeksforGeeks — *Multilevel Queue (MLQ) CPU
   Scheduling*: https://www.geeksforgeeks.org/operating-systems/multilevel-queue-mlq-cpu-scheduling/
