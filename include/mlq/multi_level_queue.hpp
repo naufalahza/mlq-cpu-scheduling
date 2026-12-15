@@ -54,7 +54,6 @@ namespace mlq
     }
 
     using LevelPriority = std::int16_t;
-    using LevelName = std::string;
     using LevelTimeQuantum = std::optional<std::int64_t>;
 
     struct PriorityQueueLevel

@@ -17,10 +17,12 @@ namespace mlq
     public:
         virtual ~ISchedulerObserver() = default;
 
-        virtual void on_simulation_start() {}
+        virtual void on_simulation_start()
+        {
+        }
 
-        virtual void on_process_admitted(std::int64_t time,
-                                         LevelPriority level_priority,
+        virtual void on_process_admitted(const std::int64_t time,
+                                         const LevelPriority level_priority,
                                          const ProcessControlBlock& pcb)
         {
             (void)time;
@@ -28,9 +30,9 @@ namespace mlq
             (void)pcb;
         }
 
-        virtual void on_process_dispatched(std::int64_t time,
-                                           LevelPriority level_priority,
-                                           std::string_view level_name,
+        virtual void on_process_dispatched(const std::int64_t time,
+                                           const LevelPriority level_priority,
+                                           const std::string_view level_name,
                                            const ProcessControlBlock& pcb)
         {
             (void)time;
@@ -39,9 +41,9 @@ namespace mlq
             (void)pcb;
         }
 
-        virtual void on_tick(std::int64_t time,
-                             LevelPriority level_priority,
-                             std::string_view level_name,
+        virtual void on_tick(const std::int64_t time,
+                             const LevelPriority level_priority,
+                             const std::string_view level_name,
                              const ProcessControlBlock& pcb)
         {
             (void)time;
@@ -56,10 +58,10 @@ namespace mlq
             (void)end_time;
         }
 
-        virtual void on_process_preempted(std::int64_t time,
-                                          LevelPriority level_priority,
+        virtual void on_process_preempted(const std::int64_t time,
+                                          const LevelPriority level_priority,
                                           const ProcessControlBlock& pcb,
-                                          bool quantum_expired)
+                                          const bool quantum_expired)
         {
             (void)time;
             (void)level_priority;
@@ -67,9 +69,9 @@ namespace mlq
             (void)quantum_expired;
         }
 
-        virtual void on_process_completed(std::int64_t time,
-                                          LevelPriority level_priority,
-                                          std::string_view level_name,
+        virtual void on_process_completed(const std::int64_t time,
+                                          const LevelPriority level_priority,
+                                          const std::string_view level_name,
                                           const ProcessControlBlock& pcb)
         {
             (void)time;
@@ -78,7 +80,7 @@ namespace mlq
             (void)pcb;
         }
 
-        virtual void on_simulation_end(std::int64_t total_time)
+        virtual void on_simulation_end(const std::int64_t total_time)
         {
             (void)total_time;
         }
@@ -134,10 +136,12 @@ namespace mlq
         void on_simulation_end(std::int64_t total_time) override;
 
         [[nodiscard]] const SchedulingMetrics& metrics() const noexcept { return metrics_; }
+
         [[nodiscard]] const std::vector<CompletedProcessRecord>& completed_processes() const noexcept
         {
             return completed_;
         }
+
         [[nodiscard]] std::vector<CompletedProcessRecord> take_completed_processes() noexcept
         {
             return std::move(completed_);

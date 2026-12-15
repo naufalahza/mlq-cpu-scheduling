@@ -18,7 +18,7 @@ namespace mlq
         ProcessId pid{-1};
         std::string process_name;
         LevelPriority level_priority{};
-        LevelName level_name;
+        std::string level_name;
         GanttStartTime start_time{};
         GanttEndTime end_time{};
 

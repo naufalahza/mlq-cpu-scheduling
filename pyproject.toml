@@ -1,0 +1,6 @@
+[project]
+name = "readme-to-latex"
+version = "0.1.0"
+description = "Convert README.md to Overleaf-ready LaTeX (.tex)"
+requires-python = ">=3.11"
+dependencies = []

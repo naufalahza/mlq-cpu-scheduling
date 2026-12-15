@@ -21,7 +21,7 @@ namespace mlq
         struct LevelRuntime
         {
             LevelPriority priority{};
-            LevelName name;
+            std::string name;
             std::unique_ptr<ISchedulingStrategy> strategy;
             ReadyQueue active_queue;
             std::optional<ProcessControlBlock> resumed_process;
