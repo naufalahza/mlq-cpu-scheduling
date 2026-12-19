@@ -150,7 +150,7 @@ namespace
         }
     }
 
-    void print_menu(const std::size_t undo_depth)
+    void print_menu()
     {
         std::println("\n==================== MLQ CPU SCHEDULER (MLL) ====================");
         std::println(" [A. Parent — Queue Level]");
@@ -170,8 +170,7 @@ namespace
         std::println(" 12. Jalankan Simulasi MLQ + GANTT Chart + Metrik OS (ASCII)");
         std::println(" 13. Muat Ulang Dataset Contoh (Builder: 4 Parent, 7 Child)");
         std::println(" 14. Jalankan Demo Pengujian Manual Otomatis");
-        std::println(" 15. Undo Operasi Terakhir (Command History: {})", undo_depth);
-        std::println(" 16. Export Laporan Simulasi (Markdown / CSV)");
+        std::println(" 15. Export Laporan Simulasi (Markdown / CSV)");
         std::println("  0. Keluar");
         std::println("=================================================================");
     }
@@ -190,7 +189,7 @@ namespace
 
         while (true)
         {
-            print_menu(invoker.history_size());
+            print_menu();
             const auto choice_opt = read_int("Pilih menu: ");
             if (!choice_opt.has_value())
             {
@@ -314,7 +313,7 @@ namespace
                         break;
                     }
                     DequeueProcessCommand cmd(mlq_data, static_cast<LevelPriority>(*prio));
-                    if (const auto res = cmd.execute(); res.has_value())
+                    if (const auto res = invoker.execute(cmd); res.has_value())
                     {
                         std::println("Proses dikeluarkan (FIFO): {}", *cmd.dequeued_process());
                     }
@@ -333,12 +332,10 @@ namespace
                         std::println("Input tidak valid.");
                         break;
                     }
-                    auto cmd =
-                        std::make_unique<TerminateProcessCommand>(mlq_data, static_cast<LevelPriority>(*prio), *pid);
-                    const auto* raw_cmd = cmd.get();
-                    if (const auto res = invoker.execute(std::move(cmd)); res.has_value())
+                    TerminateProcessCommand cmd(mlq_data, static_cast<LevelPriority>(*prio), *pid);
+                    if (const auto res = invoker.execute(cmd); res.has_value())
                     {
-                        std::println("Proses dihentikan: {}", *raw_cmd->terminated_process());
+                        std::println("Proses dihentikan: {}", *cmd.terminated_process());
                     }
                     else
                     {
@@ -413,7 +410,6 @@ namespace
             case 13:
                 {
                     mlq_data = create_default_dataset();
-                    invoker.clear_history();
                     std::println("Dataset contoh (4 Parent, 7 Child) berhasil dimuat ulang.");
                     mlq_data.print_all();
                     break;
@@ -424,18 +420,6 @@ namespace
                     break;
                 }
             case 15:
-                {
-                    if (const auto undone = invoker.undo_last(); undone.has_value())
-                    {
-                        std::println("Berhasil undo perintah: {}", *undone);
-                    }
-                    else
-                    {
-                        std::println("Tidak ada operasi yang bisa di-undo.");
-                    }
-                    break;
-                }
-            case 16:
                 {
                     std::println("Pilih Format Laporan:\n  1. Markdown\n  2. CSV");
                     const auto fmt_choice = read_int("Pilihan (1-2): ");

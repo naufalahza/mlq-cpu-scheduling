@@ -5,19 +5,17 @@
 #include "mlq/pcb.hpp"
 #include "mlq/simulation_reporter.hpp"
 
-#include <cstddef>
 #include <cstdio>
 #include <expected>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace mlq
 {
     /**
-     * @brief Command interface (GoF Command Pattern) encapsulating an MLQ operation with optional Undo support.
+     * @brief Command interface (GoF Command Pattern) encapsulating an MLQ operation.
      */
     class ICommand
     {
@@ -26,24 +24,16 @@ namespace mlq
 
         [[nodiscard]] virtual std::string_view name() const noexcept = 0;
         [[nodiscard]] virtual std::expected<void, MlqError> execute() = 0;
-        [[nodiscard]] virtual bool can_undo() const noexcept { return false; }
-        [[nodiscard]] virtual std::expected<void, MlqError> undo() { return {}; }
     };
 
     /**
-     * @brief Invoker (GoF Command Pattern) that executes commands and maintains an undo history stack.
+     * @brief Invoker (GoF Command Pattern) that executes MLQ commands.
      */
     class CommandInvoker
     {
     public:
-        [[nodiscard]] std::expected<void, MlqError> execute(std::unique_ptr<ICommand> command);
-        [[nodiscard]] bool can_undo() const noexcept { return !history_.empty(); }
-        [[nodiscard]] std::expected<std::string, MlqError> undo_last();
-        [[nodiscard]] std::size_t history_size() const noexcept { return history_.size(); }
-        void clear_history() noexcept { history_.clear(); }
-
-    private:
-        std::vector<std::unique_ptr<ICommand>> history_;
+        [[nodiscard]] std::expected<void, MlqError> execute(ICommand& command) const;
+        [[nodiscard]] std::expected<void, MlqError> execute(std::unique_ptr<ICommand> command) const;
     };
 
     class AddQueueLevelCommand final : public ICommand
@@ -57,8 +47,6 @@ namespace mlq
 
         [[nodiscard]] std::string_view name() const noexcept override { return "AddQueueLevel"; }
         [[nodiscard]] std::expected<void, MlqError> execute() override;
-        [[nodiscard]] bool can_undo() const noexcept override { return executed_; }
-        [[nodiscard]] std::expected<void, MlqError> undo() override;
 
     private:
         MultiLevelQueue& mlq_;
@@ -66,7 +54,6 @@ namespace mlq
         std::string level_name_;
         SchedulingPolicy policy_;
         std::optional<int> time_quantum_;
-        bool executed_{false};
     };
 
     class RemoveQueueLevelCommand final : public ICommand
@@ -76,22 +63,10 @@ namespace mlq
 
         [[nodiscard]] std::string_view name() const noexcept override { return "RemoveQueueLevel"; }
         [[nodiscard]] std::expected<void, MlqError> execute() override;
-        [[nodiscard]] bool can_undo() const noexcept override { return snapshot_.has_value(); }
-        [[nodiscard]] std::expected<void, MlqError> undo() override;
 
     private:
-        struct LevelSnapshot
-        {
-            LevelPriority priority{};
-            std::string name;
-            SchedulingPolicy policy{SchedulingPolicy::FCFS};
-            LevelTimeQuantum time_quantum;
-            ReadyQueue processes;
-        };
-
         MultiLevelQueue& mlq_;
         LevelPriority priority_;
-        std::optional<LevelSnapshot> snapshot_;
     };
 
     class EnqueueProcessCommand final : public ICommand
@@ -101,14 +76,11 @@ namespace mlq
 
         [[nodiscard]] std::string_view name() const noexcept override { return "EnqueueProcess"; }
         [[nodiscard]] std::expected<void, MlqError> execute() override;
-        [[nodiscard]] bool can_undo() const noexcept override { return executed_; }
-        [[nodiscard]] std::expected<void, MlqError> undo() override;
 
     private:
         MultiLevelQueue& mlq_;
         LevelPriority level_priority_;
         ProcessControlBlock pcb_;
-        bool executed_{false};
     };
 
     class DequeueProcessCommand final : public ICommand
@@ -133,8 +105,6 @@ namespace mlq
 
         [[nodiscard]] std::string_view name() const noexcept override { return "TerminateProcess"; }
         [[nodiscard]] std::expected<void, MlqError> execute() override;
-        [[nodiscard]] bool can_undo() const noexcept override { return terminated_.has_value(); }
-        [[nodiscard]] std::expected<void, MlqError> undo() override;
         [[nodiscard]] const std::optional<ProcessControlBlock>& terminated_process() const noexcept
         {
             return terminated_;
@@ -145,7 +115,6 @@ namespace mlq
         LevelPriority level_priority_;
         ProcessId pid_;
         std::optional<ProcessControlBlock> terminated_;
-        ProcessState previous_state_{ProcessState::Ready};
     };
 
     class RunSimulationCommand final : public ICommand

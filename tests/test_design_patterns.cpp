@@ -191,44 +191,33 @@ TEST(DesignPatternsTest, BuilderConstructsValidMlqAndPropagatesFirstError)
     EXPECT_EQ(err_bad_quantum.error(), MlqError::InvalidQuantum);
 }
 
-TEST(DesignPatternsTest, CommandPatternExecutesAndUndoesOperations)
+TEST(DesignPatternsTest, CommandPatternExecutesOperations)
 {
     MultiLevelQueue mlq_data;
-    CommandInvoker invoker;
+    const CommandInvoker invoker;
 
     ASSERT_TRUE(invoker.execute(
         std::make_unique<AddQueueLevelCommand>(mlq_data, 1, "System", SchedulingPolicy::RoundRobin, 2)).has_value());
+    EXPECT_EQ(mlq_data.level_count(), 1u);
+
     ASSERT_TRUE(invoker.execute(
         std::make_unique<EnqueueProcessCommand>(mlq_data, 1, ProcessControlBlock(101, "init", 0, 4))).has_value());
     ASSERT_TRUE(invoker.execute(
-        std::make_unique<TerminateProcessCommand>(mlq_data, 1, 101)).has_value());
+        std::make_unique<EnqueueProcessCommand>(mlq_data, 1, ProcessControlBlock(102, "irq", 1, 3))).has_value());
+    EXPECT_EQ(mlq_data.total_process_count(), 2u);
 
-    EXPECT_EQ(mlq_data.total_process_count(), 0u);
-    EXPECT_EQ(invoker.history_size(), 3u);
-
-    // Undo terminate -> restores PID 101
-    auto u1 = invoker.undo_last();
-    ASSERT_TRUE(u1.has_value());
-    EXPECT_EQ(*u1, "TerminateProcess");
+    DequeueProcessCommand deq_cmd(mlq_data, 1);
+    ASSERT_TRUE(invoker.execute(deq_cmd).has_value());
+    ASSERT_TRUE(deq_cmd.dequeued_process().has_value());
+    EXPECT_EQ(deq_cmd.dequeued_process()->pid, 101);
     EXPECT_EQ(mlq_data.total_process_count(), 1u);
-    ASSERT_NE(mlq_data.find_process_in_level(1, 101), nullptr);
 
-    // Remove level -> then undo restores level and its process
+    TerminateProcessCommand term_cmd(mlq_data, 1, 102);
+    ASSERT_TRUE(invoker.execute(term_cmd).has_value());
+    ASSERT_TRUE(term_cmd.terminated_process().has_value());
+    EXPECT_EQ(term_cmd.terminated_process()->pid, 102);
+    EXPECT_EQ(mlq_data.total_process_count(), 0u);
+
     ASSERT_TRUE(invoker.execute(std::make_unique<RemoveQueueLevelCommand>(mlq_data, 1)).has_value());
     EXPECT_EQ(mlq_data.level_count(), 0u);
-
-    auto u2 = invoker.undo_last();
-    ASSERT_TRUE(u2.has_value());
-    EXPECT_EQ(*u2, "RemoveQueueLevel");
-    EXPECT_EQ(mlq_data.level_count(), 1u);
-    EXPECT_EQ(mlq_data.total_process_count(), 1u);
-
-    // Undo enqueue -> removes PID 101
-    ASSERT_TRUE(invoker.undo_last().has_value());
-    EXPECT_EQ(mlq_data.total_process_count(), 0u);
-
-    // Undo add level -> removes level 1
-    ASSERT_TRUE(invoker.undo_last().has_value());
-    EXPECT_EQ(mlq_data.level_count(), 0u);
-    EXPECT_FALSE(invoker.can_undo());
 }
