@@ -28,17 +28,17 @@ namespace mlq
 
     struct CompletedProcessRecord
     {
-        int level_priority{0};
+        LevelPriority level_priority{0};
         std::string level_name;
         ProcessControlBlock pcb;
     };
 
     struct SchedulingMetrics
     {
-        int total_time{0};
-        int cpu_busy_time{0};
-        int cpu_idle_time{0};
-        int context_switches{0};
+        std::int64_t total_time{0};
+        std::int64_t cpu_busy_time{0};
+        std::int64_t cpu_idle_time{0};
+        std::int32_t context_switches{0};
         double avg_turnaround_time{0.0};
         double avg_waiting_time{0.0};
         double avg_response_time{0.0};
