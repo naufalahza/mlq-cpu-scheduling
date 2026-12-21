@@ -42,16 +42,16 @@ namespace mlq
         case MlqError::DuplicateProcessId: return "Process ID sudah ada di MLQ";
         case MlqError::InvalidPriority: return "Level prioritas queue harus >= 1";
         case MlqError::InvalidLevelName: return "nama level queue tidak boleh kosong";
-        case MlqError::InvalidQuantum: return "Round Robin policy requires time quantum > 0";
+        case MlqError::InvalidQuantum: return "time quantum harus > 0";
         case MlqError::InvalidProcessId: return "Process ID harus > 0";
         case MlqError::InvalidProcessName: return "Nama process tidak boleh kosong";
-        case MlqError::InvalidArrivalTime: return "Arrival time must be >= 0";
-        case MlqError::InvalidBurstTime: return "Burst time must be > 0";
-        case MlqError::LevelNotFound: return "Queue level not found";
-        case MlqError::ProcessNotFound: return "Process not found";
-        case MlqError::QueueEmpty: return "Ready queue is empty";
+        case MlqError::InvalidArrivalTime: return "Arrival time harus >= 0";
+        case MlqError::InvalidBurstTime: return "Burst time harus > 0";
+        case MlqError::LevelNotFound: return "Queue level tidak ditemukan";
+        case MlqError::ProcessNotFound: return "Process tidak ditemukan";
+        case MlqError::QueueEmpty: return "Ready queue kosong";
         }
-        return "Unknown MLQ error";
+        return "tidak diketahui MLQ error";
     }
 
     using LevelPriority = std::int16_t;
@@ -113,7 +113,7 @@ namespace mlq
 
             template <bool OtherConst>
                 requires (IsConst && !OtherConst)
-            IteratorImpl(const IteratorImpl<OtherConst>& other) noexcept
+            explicit IteratorImpl(const IteratorImpl<OtherConst>& other) noexcept
                 : current_(other.current_)
             {
             }

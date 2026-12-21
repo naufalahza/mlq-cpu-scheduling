@@ -17,18 +17,18 @@ namespace
     MultiLevelQueue create_default_dataset()
     {
         auto built = MultiLevelQueueBuilder{}
-                         .add_level(1, "System Process", SchedulingPolicy::RoundRobin, 2)
-                         .with_process(101, "init_daemon", 0, 4)
-                         .with_process(102, "kernel_irq", 1, 3)
-                         .add_level(2, "Interactive Process", SchedulingPolicy::RoundRobin, 4)
-                         .with_process(201, "text_editor", 1, 5)
-                         .with_process(202, "web_browser", 2, 6)
-                         .add_level(3, "Batch Process", SchedulingPolicy::FCFS)
-                         .with_process(301, "log_archiver", 0, 4)
-                         .with_process(302, "backup_worker", 3, 3)
-                         .add_level(4, "Background Process", SchedulingPolicy::SJF)
-                         .with_process(401, "disk_indexer", 2, 5)
-                         .build();
+                     .add_level(1, "System Process", SchedulingPolicy::RoundRobin, 2)
+                     .with_process(101, "init_daemon", 0, 4)
+                     .with_process(102, "kernel_irq", 1, 3)
+                     .add_level(2, "Interactive Process", SchedulingPolicy::RoundRobin, 4)
+                     .with_process(201, "text_editor", 1, 5)
+                     .with_process(202, "web_browser", 2, 6)
+                     .add_level(3, "Batch Process", SchedulingPolicy::FCFS)
+                     .with_process(301, "log_archiver", 0, 4)
+                     .with_process(302, "backup_worker", 3, 3)
+                     .add_level(4, "Background Process", SchedulingPolicy::SJF)
+                     .with_process(401, "disk_indexer", 2, 5)
+                     .build();
 
         if (!built.has_value())
         {
@@ -314,9 +314,6 @@ namespace
                 }
             case 11:
                 {
-                    std::println("\n--- Tampilan Ringkas ---");
-                    mlq_data.print_all();
-                    std::println("\n--- Tampilan Detail ---");
                     std::println("{:v}", mlq_data);
                     break;
                 }

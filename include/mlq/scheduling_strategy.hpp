@@ -21,6 +21,7 @@ namespace mlq
 
         [[nodiscard]] virtual std::optional<ProcessControlBlock> pick_next(ReadyQueue& queue) const = 0;
         [[nodiscard]] virtual bool requeue_on_preempt() const noexcept = 0;
+
         [[nodiscard]] virtual bool is_quantum_expired(int quantum_used) const noexcept
         {
             (void)quantum_used;
@@ -59,9 +60,6 @@ namespace mlq
         std::int64_t quantum_;
     };
 
-    /**
-     * @brief Abstract Creator (GoF Factory Method Pattern) for creating scheduling strategies.
-     */
     class ISchedulingStrategyFactory
     {
     public:
@@ -72,9 +70,6 @@ namespace mlq
             LevelTimeQuantum time_quantum = std::nullopt) const = 0;
     };
 
-    /**
-     * @brief Concrete Creator that instantiates built-in RoundRobin, FCFS, and SJF strategies.
-     */
     class DefaultSchedulingStrategyFactory final : public ISchedulingStrategyFactory
     {
     public:

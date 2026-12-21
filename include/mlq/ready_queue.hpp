@@ -46,7 +46,7 @@ namespace mlq
 
             template <bool OtherConst>
                 requires (IsConst && !OtherConst)
-            IteratorImpl(const IteratorImpl<OtherConst>& other) noexcept
+            explicit IteratorImpl(const IteratorImpl<OtherConst>& other) noexcept
                 : current_(other.current_)
             {
             }

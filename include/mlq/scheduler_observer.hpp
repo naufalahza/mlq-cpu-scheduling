@@ -150,9 +150,6 @@ namespace mlq
         ProcessId last_dispatched_pid_{-1};
     };
 
-    /**
-     * @brief Concrete Observer that records human-readable execution trace events.
-     */
     class TraceLogObserver final : public ISchedulerObserver
     {
     public:
