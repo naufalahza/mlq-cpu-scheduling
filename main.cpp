@@ -49,65 +49,6 @@ namespace
         return std::move(*built);
     }
 
-    void print_section(std::string_view title)
-    {
-        std::println("\n============================================================");
-        std::println(" {}", title);
-        std::println("============================================================");
-    }
-
-    void run_automated_demo()
-    {
-        print_section("1. Inisialisasi Dataset Contoh (4 Parent & 7 Child)");
-        MultiLevelQueue mlq_data = create_default_dataset();
-        mlq_data.print_all();
-
-        print_section("2. Operasi Parent: Print & Search Queue Level");
-        mlq_data.print_queue_levels();
-        if (const auto* level = mlq_data.find_queue_level("Interactive Process"))
-        {
-            std::println("");
-            std::println(R"(find_queue_level("Interactive Process") -> ditemukan: {})", *level);
-        }
-
-        print_section("3. Operasi Child: Find Lokal, Locate Global, Print per Level");
-        if (const auto* pcb = mlq_data.find_process_in_level(2, "web_browser"))
-        {
-            std::println(R"(find_process_in_level(2, "web_browser") -> {})", *pcb);
-        }
-        if (const auto loc = mlq_data.locate_process(302))
-        {
-            std::println("locate_process(302) -> ditemukan di Level P{} ({}): {}",
-                         loc->level_priority,
-                         loc->level_name,
-                         *loc->pcb);
-        }
-        std::println("");
-        std::println(R"(print_level_processes("System Process"):)");
-        require_ok(mlq_data.print_level_processes("System Process"), "print_level_processes");
-
-        print_section("4. Simulasi MLQ CPU Scheduling (GANTT Chart & Metrik OS)");
-        const SimulationResult sim_result = MLQScheduler::simulate(mlq_data);
-        MLQScheduler::print_report(sim_result);
-
-        print_section("5. Operasi Delete Child (Dequeue & Terminate) dan Delete Parent");
-        if (const auto deq = mlq_data.dequeue_process(1); deq.has_value())
-        {
-            std::println("dequeue_process(1) -> dikeluarkan FIFO: {}", *deq);
-        }
-        if (const auto term = mlq_data.terminate_process("Batch Process", "backup_worker"); term.has_value())
-        {
-            std::println(R"(terminate_process("Batch Process", "backup_worker") -> dihentikan: {})", *term);
-        }
-        if (const auto rem = mlq_data.remove_queue_level(4); rem.has_value())
-        {
-            std::println("remove_queue_level(4) -> Level 4 (Background Process) beserta child dihapus.");
-        }
-
-        std::println("\nKondisi Akhir Struktur MLQ:");
-        mlq_data.print_all();
-    }
-
     std::optional<int> read_int(std::string_view prompt)
     {
         std::print("{}", prompt);
@@ -169,8 +110,6 @@ namespace
         std::println(" 11. Tampilkan Keseluruhan MLQ (Ringkas / Detail)");
         std::println(" 12. Jalankan Simulasi MLQ + GANTT Chart + Metrik OS (ASCII)");
         std::println(" 13. Muat Ulang Dataset Contoh (Builder: 4 Parent, 7 Child)");
-        std::println(" 14. Jalankan Demo Pengujian Manual Otomatis");
-        std::println(" 15. Export Laporan Simulasi (Markdown / CSV)");
         std::println("  0. Keluar");
         std::println("=================================================================");
     }
@@ -180,8 +119,6 @@ namespace
         MultiLevelQueue mlq_data = create_default_dataset();
         CommandInvoker invoker;
         const AsciiSimulationReporter ascii_reporter;
-        const MarkdownSimulationReporter markdown_reporter;
-        const CsvSimulationReporter csv_reporter;
 
         std::println("Dataset awal dimuat: {} queue level, {} proses.",
                      mlq_data.level_count(),
@@ -414,27 +351,6 @@ namespace
                     mlq_data.print_all();
                     break;
                 }
-            case 14:
-                {
-                    run_automated_demo();
-                    break;
-                }
-            case 15:
-                {
-                    std::println("Pilih Format Laporan:\n  1. Markdown\n  2. CSV");
-                    const auto fmt_choice = read_int("Pilihan (1-2): ");
-                    if (!fmt_choice.has_value() || (*fmt_choice != 1 && *fmt_choice != 2))
-                    {
-                        std::println("Format tidak valid.");
-                        break;
-                    }
-                    const ISimulationReporter& reporter = (*fmt_choice == 1)
-                                                              ? static_cast<const ISimulationReporter&>(markdown_reporter)
-                                                              : static_cast<const ISimulationReporter&>(csv_reporter);
-                    auto cmd = std::make_unique<RunSimulationCommand>(mlq_data, reporter);
-                    require_ok(invoker.execute(std::move(cmd)), "ExportSimulation");
-                    break;
-                }
             default:
                 std::println("Pilihan menu {} tidak dikenal.", choice);
                 break;
@@ -443,14 +359,8 @@ namespace
     }
 } // namespace
 
-int main(const int argc, char* argv[])
+int main()
 {
-    if (argc > 1 && std::string_view(argv[1]) == "--demo")
-    {
-        run_automated_demo();
-        return 0;
-    }
-
     run_interactive_cli();
     return 0;
 }

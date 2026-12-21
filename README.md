@@ -65,11 +65,11 @@ tabel berikut.
 | `include/mlq/scheduling_strategy.hpp` dan `src/scheduling_strategy.cpp` | Mengimplementasikan pola *Strategy* (`ISchedulingStrategy`: `RoundRobinStrategy`, `FCFSStrategy`, `SJFStrategy`) dan pola *Factory Method* (`ISchedulingStrategyFactory`).                                              |
 | `include/mlq/simulation_types.hpp`                                      | Mendefinisikan tipe data hasil simulasi yang terdiri atas `GanttSegment`, `CompletedProcessRecord`, `SchedulingMetrics`, dan `SimulationResult`.                                                                        |
 | `include/mlq/scheduler_observer.hpp` dan `src/scheduler_observer.cpp`   | Mengimplementasikan pola *Observer* (`ISchedulerObserver`: `GanttChartCollector`, `MetricsCollector`, `TraceLogObserver`) untuk memantau peristiwa selama siklus hidup simulasi.                                        |
-| `include/mlq/simulation_reporter.hpp` dan `src/simulation_reporter.cpp` | Mengimplementasikan pola *Strategy* untuk pelaporan hasil simulasi (`ISimulationReporter`: `AsciiSimulationReporter`, `MarkdownSimulationReporter`, `CsvSimulationReporter`).                                           |
+| `include/mlq/simulation_reporter.hpp` dan `src/simulation_reporter.cpp` | Mengimplementasikan pola *Strategy* untuk pelaporan hasil simulasi (`ISimulationReporter`: `AsciiSimulationReporter`).                                                                                                  |
 | `include/mlq/mlq_builder.hpp` dan `src/mlq_builder.cpp`                 | Mengimplementasikan pola *Builder* (`MultiLevelQueueBuilder`) dengan *fluent API* untuk konstruksi `MultiLevelQueue` secara deklaratif.                                                                                 |
 | `include/mlq/mlq_scheduler.hpp` dan `src/mlq_scheduler.cpp`             | Mengimplementasikan simulator penjadwalan MLQ (*fixed-priority preemptive* antar-level) yang mengoordinasikan *Strategy*, *Factory Method*, *Observer*, dan *Reporter*.                                                 |
 | `include/mlq/commands.hpp` dan `src/commands.cpp`                       | Mengimplementasikan pola *Command* (`ICommand`, `CommandInvoker`, serta perintah konkret untuk setiap operasi MLQ).                                                                                                     |
-| `main.cpp`                                                              | Menyediakan antarmuka baris perintah interaktif dengan 15 pilihan menu berbasis *Command* dan *Builder*, serta mode demonstrasi otomatis (`--demo`) menggunakan himpunan data bawaan sebanyak 4 *parent* dan 7 *child*. |
+| `main.cpp`                                                              | Menyediakan antarmuka baris perintah interaktif dengan 13 pilihan menu berbasis *Command* dan *Builder* menggunakan himpunan data bawaan sebanyak 4 *parent* dan 7 *child*.                                             |
 | `tests/*.cpp`                                                           | Memuat 20 pengujian unit otomatis berbasis GoogleTest dan CTest, termasuk rangkaian pengujian `DesignPatternsTest`.                                                                                                     |
 
 ### 3.2 Pemetaan Operasi MLL terhadap Antarmuka Domain MLQ
@@ -122,7 +122,7 @@ Patterns: Elements of Reusable Object-Oriented Software* (Gamma dkk., 1994).
 
 | Pola Desain    | Kategori   | Komponen dan Berkas Utama                                                                                                                                                                                                                                                                                                         | Tujuan dan Manfaat                                                                                                                                                                                 |
 |----------------|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Strategy       | Behavioral | `ISchedulingStrategy` (`RoundRobinStrategy`, `FCFSStrategy`, `SJFStrategy`) pada [`scheduling_strategy.hpp`](include/mlq/scheduling_strategy.hpp); `ISimulationReporter` (`AsciiSimulationReporter`, `MarkdownSimulationReporter`, `CsvSimulationReporter`) pada [`simulation_reporter.hpp`](include/mlq/simulation_reporter.hpp) | Mengenkapsulasi algoritma penjadwalan intra-level dan format pelaporan sehingga kebijakan penjadwalan baru maupun format ekspor tambahan dapat diintegrasikan tanpa mengubah `MLQScheduler`.       |
+| Strategy       | Behavioral | `ISchedulingStrategy` (`RoundRobinStrategy`, `FCFSStrategy`, `SJFStrategy`) pada [`scheduling_strategy.hpp`](include/mlq/scheduling_strategy.hpp); `ISimulationReporter` (`AsciiSimulationReporter`) pada [`simulation_reporter.hpp`](include/mlq/simulation_reporter.hpp) | Mengenkapsulasi algoritma penjadwalan intra-level dan format pelaporan sehingga kebijakan penjadwalan baru maupun format pelaporan tambahan dapat diintegrasikan tanpa mengubah `MLQScheduler`.    |
 | Factory Method | Creational | `ISchedulingStrategyFactory` dan `DefaultSchedulingStrategyFactory` pada [`scheduling_strategy.hpp`](include/mlq/scheduling_strategy.hpp)                                                                                                                                                                                         | Memusatkan validasi serta instansiasi objek `ISchedulingStrategy` dan memungkinkan injeksi *factory* kustom ke dalam `MLQScheduler`.                                                               |
 | Observer       | Behavioral | `ISchedulerObserver` (`GanttChartCollector`, `MetricsCollector`, `TraceLogObserver`) pada [`scheduler_observer.hpp`](include/mlq/scheduler_observer.hpp)                                                                                                                                                                          | Memisahkan perulangan inti simulasi dari pencatatan diagram Gantt, perhitungan metrik sistem operasi, dan *execution trace* sehingga *observer* kustom dapat dipasang atau dilepas secara dinamis. |
 | Command        | Behavioral | `ICommand`, `CommandInvoker`, `AddQueueLevelCommand`, `RemoveQueueLevelCommand`, `EnqueueProcessCommand`, `DequeueProcessCommand`, `TerminateProcessCommand`, dan `RunSimulationCommand` pada [`commands.hpp`](include/mlq/commands.hpp)                                                                                          | Membungkus setiap operasi MLQ menjadi objek mandiri yang dapat digunakan ulang lintas antarmuka secara terstruktur.                                                                                |
@@ -147,10 +147,7 @@ cmake --build --preset mingw-debug
 # 3. Eksekusi pengujian unit otomatis (GoogleTest dan CTest)
 ctest --preset mingw-debug --output-on-failure
 
-# 4. Eksekusi mode demonstrasi pengujian manual otomatis
-.\build\mingw-debug\tubes.exe --demo
-
-# 5. Eksekusi antarmuka baris perintah interaktif
+# 4. Eksekusi antarmuka baris perintah interaktif
 .\build\mingw-debug\tubes.exe
 ```
 
@@ -165,7 +162,7 @@ yang tersebar pada rangkaian `ProcessControlBlockTest`, `ReadyQueueTest`, `Multi
 
 ### 4.2 Hasil Pengujian Manual
 
-Pengujian manual otomatis dijalankan melalui perintah `tubes.exe --demo` dengan skenario bawaan yang terdiri atas empat
+Pengujian manual dijalankan melalui antarmuka baris perintah interaktif (`tubes.exe`) dengan skenario bawaan yang terdiri atas empat
 tingkat antrean (*parent*) dan tujuh proses (*child*).
 
 #### 4.2.1 Tampilan Struktur Awal

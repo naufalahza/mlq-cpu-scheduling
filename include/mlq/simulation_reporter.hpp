@@ -32,26 +32,4 @@ namespace mlq
         [[nodiscard]] std::string render_metrics_table(const SimulationResult& result) const override;
         [[nodiscard]] std::string render_report(const SimulationResult& result) const override;
     };
-
-    /**
-     * @brief Concrete Reporter Strategy producing Markdown tables for documentation and reports.
-     */
-    class MarkdownSimulationReporter final : public ISimulationReporter
-    {
-    public:
-        [[nodiscard]] std::string render_gantt_chart(const SimulationResult& result) const override;
-        [[nodiscard]] std::string render_metrics_table(const SimulationResult& result) const override;
-        [[nodiscard]] std::string render_report(const SimulationResult& result) const override;
-    };
-
-    /**
-     * @brief Concrete Reporter Strategy producing CSV output for spreadsheets and data pipelines.
-     */
-    class CsvSimulationReporter final : public ISimulationReporter
-    {
-    public:
-        [[nodiscard]] std::string render_gantt_chart(const SimulationResult& result) const override;
-        [[nodiscard]] std::string render_metrics_table(const SimulationResult& result) const override;
-        [[nodiscard]] std::string render_report(const SimulationResult& result) const override;
-    };
 } // namespace mlq

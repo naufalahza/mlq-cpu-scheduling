@@ -145,7 +145,7 @@ TEST(DesignPatternsTest, ObserverReceivesSimulationLifecycleEvents)
     EXPECT_EQ(trace.entries().size(), prev_count);
 }
 
-TEST(DesignPatternsTest, ReporterStrategiesRenderMultipleFormats)
+TEST(DesignPatternsTest, ReporterStrategyRendersAsciiReport)
 {
     auto built = MultiLevelQueueBuilder{}
                      .add_level(1, "System", SchedulingPolicy::FCFS)
@@ -156,13 +156,11 @@ TEST(DesignPatternsTest, ReporterStrategiesRenderMultipleFormats)
     const auto result = MLQScheduler::simulate(*built);
 
     const AsciiSimulationReporter ascii;
-    const MarkdownSimulationReporter markdown;
-    const CsvSimulationReporter csv;
+    const std::string report = ascii.render_report(result);
 
-    EXPECT_NE(ascii.render_report(result).find("GANTT Chart:"), std::string::npos);
-    EXPECT_NE(markdown.render_report(result).find("| PID | Process |"), std::string::npos);
-    EXPECT_NE(csv.render_report(result).find("pid,process_name,level_priority"), std::string::npos);
-    EXPECT_NE(csv.render_metrics_table(result).find("10,init,1,System,0,4,0,4,4,0,0"), std::string::npos);
+    EXPECT_NE(report.find("GANTT Chart:"), std::string::npos);
+    EXPECT_NE(report.find("init"), std::string::npos);
+    EXPECT_NE(report.find("Summary:"), std::string::npos);
 }
 
 TEST(DesignPatternsTest, BuilderConstructsValidMlqAndPropagatesFirstError)
