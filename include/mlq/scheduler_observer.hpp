@@ -9,9 +9,6 @@
 
 namespace mlq
 {
-    /**
-     * @brief Observer interface (GoF Observer Pattern) for subscribing to MLQ simulation lifecycle events.
-     */
     class ISchedulerObserver
     {
     public:

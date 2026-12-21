@@ -4,7 +4,6 @@
 #include "mlq/pcb.hpp"
 
 #include <cstdint>
-#include <format>
 #include <string>
 #include <vector>
 
@@ -53,24 +52,3 @@ namespace mlq
         SchedulingMetrics metrics;
     };
 } // namespace mlq
-
-template <>
-struct std::formatter<mlq::GanttSegment>
-{
-    static constexpr auto parse(const std::format_parse_context& ctx) { return ctx.begin(); }
-
-    static auto format(const mlq::GanttSegment& seg, std::format_context& ctx)
-    {
-        if (seg.is_idle())
-        {
-            return std::format_to(ctx.out(), "[{}-{}] IDLE", seg.start_time, seg.end_time);
-        }
-        return std::format_to(ctx.out(),
-                              "[{}-{}] {} (PID {}, P{})",
-                              seg.start_time,
-                              seg.end_time,
-                              seg.process_name,
-                              seg.pid,
-                              seg.level_priority);
-    }
-};

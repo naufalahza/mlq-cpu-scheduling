@@ -10,12 +10,6 @@
 
 namespace mlq
 {
-    /**
-     * @brief Fluent Builder (GoF Builder Pattern) for step-by-step construction of a MultiLevelQueue.
-     *
-     * Accumulates validation errors (keeping the first MlqError encountered) and returns
-     * std::expected<MultiLevelQueue, MlqError> upon build().
-     */
     class MultiLevelQueueBuilder
     {
     public:
@@ -38,9 +32,6 @@ namespace mlq
                                             ProcessBurstTime burst_time,
                                             ProcessState initial_state = ProcessState::Ready);
 
-        /**
-         * @brief Enqueues a process into the most recently added queue level.
-         */
         MultiLevelQueueBuilder& with_process(ProcessId pid,
                                              std::string name,
                                              ProcessArrivalTime arrival_time,

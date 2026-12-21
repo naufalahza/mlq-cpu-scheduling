@@ -4,7 +4,7 @@
 #include "mlq/ready_queue.hpp"
 
 #include <cstddef>
-#include <cstdio>
+#include <cstdint>
 #include <expected>
 #include <format>
 #include <iterator>
@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace mlq
 {
@@ -94,86 +95,54 @@ namespace mlq
     class MultiLevelQueue
     {
     public:
-        class ConstIterator;
-
-        class Iterator
+        template <bool IsConst>
+        class IteratorImpl
         {
         public:
             using iterator_category = std::forward_iterator_tag;
             using difference_type = std::ptrdiff_t;
             using value_type = PriorityQueueLevel;
-            using pointer = PriorityQueueLevel*;
-            using reference = PriorityQueueLevel&;
+            using pointer = std::conditional_t<IsConst, const PriorityQueueLevel*, PriorityQueueLevel*>;
+            using reference = std::conditional_t<IsConst, const PriorityQueueLevel&, PriorityQueueLevel&>;
 
-            Iterator() noexcept = default;
+            IteratorImpl() noexcept = default;
 
-            explicit Iterator(PriorityQueueLevel* node) noexcept : current_(node)
+            explicit IteratorImpl(pointer node) noexcept : current_(node)
+            {
+            }
+
+            template <bool OtherConst>
+                requires (IsConst && !OtherConst)
+            IteratorImpl(const IteratorImpl<OtherConst>& other) noexcept
+                : current_(other.current_)
             {
             }
 
             [[nodiscard]] reference operator*() const noexcept { return *current_; }
             [[nodiscard]] pointer operator->() const noexcept { return current_; }
 
-            Iterator& operator++() noexcept
+            IteratorImpl& operator++() noexcept
             {
                 current_ = current_->next.get();
                 return *this;
             }
 
-            Iterator operator++(int) noexcept
+            IteratorImpl operator++(int) noexcept
             {
-                const Iterator temp = *this;
+                const IteratorImpl temp = *this;
                 ++(*this);
                 return temp;
             }
 
-            [[nodiscard]] bool operator==(const Iterator& other) const noexcept = default;
+            [[nodiscard]] bool operator==(const IteratorImpl& other) const noexcept = default;
 
         private:
-            friend class ConstIterator;
-            PriorityQueueLevel* current_{nullptr};
+            friend class IteratorImpl<true>;
+            pointer current_{nullptr};
         };
 
-        class ConstIterator
-        {
-        public:
-            using iterator_category = std::forward_iterator_tag;
-            using difference_type = std::ptrdiff_t;
-            using value_type = PriorityQueueLevel;
-            using pointer = const PriorityQueueLevel*;
-            using reference = const PriorityQueueLevel&;
-
-            ConstIterator() noexcept = default;
-
-            explicit ConstIterator(const PriorityQueueLevel* node) noexcept : current_(node)
-            {
-            }
-
-            explicit ConstIterator(const Iterator it) noexcept : current_(it.current_)
-            {
-            }
-
-            [[nodiscard]] reference operator*() const noexcept { return *current_; }
-            [[nodiscard]] pointer operator->() const noexcept { return current_; }
-
-            ConstIterator& operator++() noexcept
-            {
-                current_ = current_->next.get();
-                return *this;
-            }
-
-            ConstIterator operator++(int) noexcept
-            {
-                const ConstIterator temp = *this;
-                ++(*this);
-                return temp;
-            }
-
-            [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept = default;
-
-        private:
-            const PriorityQueueLevel* current_{nullptr};
-        };
+        using Iterator = IteratorImpl<false>;
+        using ConstIterator = IteratorImpl<true>;
 
         MultiLevelQueue() noexcept = default;
         ~MultiLevelQueue() noexcept;
@@ -198,7 +167,7 @@ namespace mlq
         [[nodiscard]] PriorityQueueLevel* find_queue_level(std::string_view name) noexcept;
         [[nodiscard]] const PriorityQueueLevel* find_queue_level(std::string_view name) const noexcept;
 
-        void print_queue_levels(std::FILE* out = stdout) const;
+        void print_queue_levels() const;
 
         [[nodiscard]] std::expected<void, MlqError> enqueue_process(LevelPriority level_priority,
                                                                     ProcessControlBlock pcb);
@@ -237,12 +206,10 @@ namespace mlq
         [[nodiscard]] std::optional<ProcessLocation> locate_process(std::string_view process_name) noexcept;
         [[nodiscard]] std::optional<ConstProcessLocation> locate_process(std::string_view process_name) const noexcept;
 
-        [[nodiscard]] std::expected<void, MlqError> print_level_processes(LevelPriority level_priority,
-                                                                          std::FILE* out = stdout) const;
-        [[nodiscard]] std::expected<void, MlqError> print_level_processes(std::string_view level_name,
-                                                                          std::FILE* out = stdout) const;
+        [[nodiscard]] std::expected<void, MlqError> print_level_processes(LevelPriority level_priority) const;
+        [[nodiscard]] std::expected<void, MlqError> print_level_processes(std::string_view level_name) const;
 
-        void print_all(std::FILE* out = stdout) const;
+        void print_all() const;
 
         [[nodiscard]] bool empty() const noexcept { return level_count_ == 0; }
         [[nodiscard]] std::size_t level_count() const noexcept { return level_count_; }
@@ -254,7 +221,7 @@ namespace mlq
         [[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(head_.get()); }
         [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
         [[nodiscard]] ConstIterator cbegin() const noexcept { return ConstIterator(head_.get()); }
-        [[nodiscard]] static ConstIterator cend() noexcept { return ConstIterator(nullptr); }
+        [[nodiscard]] ConstIterator cend() const noexcept { return ConstIterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
 
     private:
         [[nodiscard]] std::expected<void, MlqError> enqueue_into_level(PriorityQueueLevel* level,
@@ -285,24 +252,12 @@ struct std::formatter<mlq::PriorityQueueLevel>
 
     constexpr auto parse(const std::format_parse_context& ctx)
     {
-        auto it = ctx.begin();
-        if (it != ctx.end() && *it != '}')
-        {
-            if (*it == 's' || *it == 'd' || *it == 'v')
-            {
-                presentation = *it++;
-            }
-            else
-            {
-                throw std::format_error(
-                    "Invalid format specifier for PriorityQueueLevel (expected '', 's', 'd', or 'v')");
-            }
-        }
-        if (it != ctx.end() && *it != '}')
-        {
-            throw std::format_error("Unexpected trailing characters in format specifier for PriorityQueueLevel");
-        }
-        return it;
+        return mlq::detail::parse_presentation(
+            ctx,
+            presentation,
+            "sdv",
+            "Invalid format specifier for PriorityQueueLevel (expected '', 's', 'd', or 'v')",
+            "Unexpected trailing characters in format specifier for PriorityQueueLevel");
     }
 
     auto format(const mlq::PriorityQueueLevel& level, std::format_context& ctx) const
@@ -355,23 +310,12 @@ struct std::formatter<mlq::MultiLevelQueue>
 
     constexpr auto parse(const std::format_parse_context& ctx)
     {
-        auto it = ctx.begin();
-        if (it != ctx.end() && *it != '}')
-        {
-            if (*it == 's' || *it == 'v')
-            {
-                presentation = *it++;
-            }
-            else
-            {
-                throw std::format_error("Invalid format specifier for MultiLevelQueue (expected '', 's', or 'v')");
-            }
-        }
-        if (it != ctx.end() && *it != '}')
-        {
-            throw std::format_error("Unexpected trailing characters in format specifier for MultiLevelQueue");
-        }
-        return it;
+        return mlq::detail::parse_presentation(
+            ctx,
+            presentation,
+            "sv",
+            "Invalid format specifier for MultiLevelQueue (expected '', 's', or 'v')",
+            "Unexpected trailing characters in format specifier for MultiLevelQueue");
     }
 
     auto format(const mlq::MultiLevelQueue& mlq_data, std::format_context& ctx) const

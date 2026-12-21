@@ -325,26 +325,16 @@ namespace mlq
 
     std::string MLQScheduler::render_gantt_chart(const SimulationResult& result)
     {
-        const AsciiSimulationReporter reporter;
-        return reporter.render_gantt_chart(result);
+        return SimulationReporter::render_gantt_chart(result);
     }
 
     std::string MLQScheduler::render_metrics_table(const SimulationResult& result)
     {
-        const AsciiSimulationReporter reporter;
-        return reporter.render_metrics_table(result);
+        return SimulationReporter::render_metrics_table(result);
     }
 
-    void MLQScheduler::print_report(const SimulationResult& result, std::FILE* out)
+    void MLQScheduler::print_report(const SimulationResult& result)
     {
-        const AsciiSimulationReporter reporter;
-        print_report(result, reporter, out);
-    }
-
-    void MLQScheduler::print_report(const SimulationResult& result,
-                                    const ISimulationReporter& reporter,
-                                    std::FILE* out)
-    {
-        reporter.write_report(result, out);
+        SimulationReporter::print_report(result);
     }
 } // namespace mlq

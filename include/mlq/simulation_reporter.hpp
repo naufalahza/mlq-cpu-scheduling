@@ -2,34 +2,16 @@
 
 #include "mlq/simulation_types.hpp"
 
-#include <cstdio>
 #include <string>
 
 namespace mlq
 {
-    /**
-     * @brief Strategy interface (GoF Strategy Pattern) for formatting and exporting simulation results.
-     */
-    class ISimulationReporter
+    class SimulationReporter
     {
     public:
-        virtual ~ISimulationReporter() = default;
-
-        [[nodiscard]] virtual std::string render_gantt_chart(const SimulationResult& result) const = 0;
-        [[nodiscard]] virtual std::string render_metrics_table(const SimulationResult& result) const = 0;
-        [[nodiscard]] virtual std::string render_report(const SimulationResult& result) const = 0;
-
-        virtual void write_report(const SimulationResult& result, std::FILE* out = stdout) const;
-    };
-
-    /**
-     * @brief Concrete Reporter Strategy producing ASCII box Gantt chart and formatted console table.
-     */
-    class AsciiSimulationReporter final : public ISimulationReporter
-    {
-    public:
-        [[nodiscard]] std::string render_gantt_chart(const SimulationResult& result) const override;
-        [[nodiscard]] std::string render_metrics_table(const SimulationResult& result) const override;
-        [[nodiscard]] std::string render_report(const SimulationResult& result) const override;
+        [[nodiscard]] static std::string render_gantt_chart(const SimulationResult& result);
+        [[nodiscard]] static std::string render_metrics_table(const SimulationResult& result);
+        [[nodiscard]] static std::string render_report(const SimulationResult& result);
+        static void print_report(const SimulationResult& result);
     };
 } // namespace mlq

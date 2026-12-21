@@ -5,6 +5,99 @@
 
 namespace mlq
 {
+    namespace
+    {
+        template <typename Predicate>
+        std::expected<void, MlqError> remove_level_if(std::unique_ptr<PriorityQueueLevel>& head,
+                                                      std::size_t& level_count,
+                                                      Predicate&& pred)
+        {
+            PriorityQueueLevel* prev = nullptr;
+            PriorityQueueLevel* curr = head.get();
+
+            while (curr != nullptr)
+            {
+                if (pred(*curr))
+                {
+                    if (prev == nullptr)
+                    {
+                        head = std::move(curr->next);
+                    }
+                    else
+                    {
+                        prev->next = std::move(curr->next);
+                    }
+                    --level_count;
+                    return {};
+                }
+                prev = curr;
+                curr = curr->next.get();
+            }
+
+            return std::unexpected(MlqError::LevelNotFound);
+        }
+
+        template <typename LevelPtr, typename Predicate>
+        LevelPtr find_level_if(LevelPtr head, Predicate&& pred) noexcept
+        {
+            for (auto* curr = head; curr != nullptr; curr = curr->next.get())
+            {
+                if (pred(*curr))
+                {
+                    return curr;
+                }
+            }
+            return nullptr;
+        }
+
+        template <typename ProcessKey>
+        std::expected<ProcessControlBlock, MlqError> terminate_from_level(PriorityQueueLevel* level, ProcessKey key)
+        {
+            if (level == nullptr)
+            {
+                return std::unexpected(MlqError::LevelNotFound);
+            }
+            auto extracted = level->ready_queue.extract_process(key);
+            if (!extracted.has_value())
+            {
+                return std::unexpected(MlqError::ProcessNotFound);
+            }
+            extracted->state = ProcessState::Terminated;
+            return std::move(*extracted);
+        }
+
+        template <typename LocationType, typename MlqRef, typename ProcessKey>
+        std::optional<LocationType> locate_in_mlq(MlqRef& mlq_data, ProcessKey key) noexcept
+        {
+            for (auto& level : mlq_data)
+            {
+                if (auto* pcb = level.ready_queue.find_process(key); pcb != nullptr)
+                {
+                    return LocationType{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
+                }
+            }
+            return std::nullopt;
+        }
+
+        std::expected<void, MlqError> print_level(const PriorityQueueLevel* level)
+        {
+            if (level == nullptr)
+            {
+                return std::unexpected(MlqError::LevelNotFound);
+            }
+            std::println("{}", *level);
+            if (level->ready_queue.empty())
+            {
+                std::println("   (empty)");
+            }
+            else
+            {
+                std::println("{:v}", level->ready_queue);
+            }
+            return {};
+        }
+    } // namespace
+
     MultiLevelQueue::~MultiLevelQueue() noexcept
     {
         clear();
@@ -86,7 +179,7 @@ namespace mlq
             time_quantum = std::nullopt;
         }
 
-        if (find_queue_level(priority) != nullptr)
+        if (find_queue_level(static_cast<LevelPriority>(priority)) != nullptr)
         {
             return std::unexpected(MlqError::DuplicatePriority);
         }
@@ -95,7 +188,8 @@ namespace mlq
             return std::unexpected(MlqError::DuplicateLevelName);
         }
 
-        auto new_level = std::make_unique<PriorityQueueLevel>(priority, std::move(name), policy, time_quantum);
+        auto new_level = std::make_unique<PriorityQueueLevel>(
+            static_cast<LevelPriority>(priority), std::move(name), policy, time_quantum);
 
         if (!head_ || priority < head_->priority)
         {
@@ -119,118 +213,54 @@ namespace mlq
 
     std::expected<void, MlqError> MultiLevelQueue::remove_queue_level(const int priority)
     {
-        PriorityQueueLevel* prev = nullptr;
-        PriorityQueueLevel* curr = head_.get();
-
-        while (curr != nullptr)
+        return remove_level_if(head_, level_count_, [priority](const PriorityQueueLevel& lvl)
         {
-            if (curr->priority == priority)
-            {
-                if (prev == nullptr)
-                {
-                    head_ = std::move(curr->next);
-                }
-                else
-                {
-                    prev->next = std::move(curr->next);
-                }
-                --level_count_;
-                return {};
-            }
-            prev = curr;
-            curr = curr->next.get();
-        }
-
-        return std::unexpected(MlqError::LevelNotFound);
+            return lvl.priority == priority;
+        });
     }
 
     std::expected<void, MlqError> MultiLevelQueue::remove_queue_level(const std::string_view name)
     {
-        PriorityQueueLevel* prev = nullptr;
-        PriorityQueueLevel* curr = head_.get();
-
-        while (curr != nullptr)
+        return remove_level_if(head_, level_count_, [name](const PriorityQueueLevel& lvl)
         {
-            if (curr->name == name)
-            {
-                if (prev == nullptr)
-                {
-                    head_ = std::move(curr->next);
-                }
-                else
-                {
-                    prev->next = std::move(curr->next);
-                }
-                --level_count_;
-                return {};
-            }
-            prev = curr;
-            curr = curr->next.get();
-        }
-
-        return std::unexpected(MlqError::LevelNotFound);
+            return lvl.name == name;
+        });
     }
 
     PriorityQueueLevel* MultiLevelQueue::find_queue_level(const LevelPriority priority) noexcept
     {
-        for (PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
-        {
-            if (curr->priority == priority)
-            {
-                return curr;
-            }
-        }
-        return nullptr;
+        return find_level_if(head_.get(), [priority](const PriorityQueueLevel& lvl) { return lvl.priority == priority; });
     }
 
     const PriorityQueueLevel* MultiLevelQueue::find_queue_level(const LevelPriority priority) const noexcept
     {
-        for (const PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
-        {
-            if (curr->priority == priority)
-            {
-                return curr;
-            }
-        }
-        return nullptr;
+        return find_level_if(static_cast<const PriorityQueueLevel*>(head_.get()),
+                             [priority](const PriorityQueueLevel& lvl) { return lvl.priority == priority; });
     }
 
     PriorityQueueLevel* MultiLevelQueue::find_queue_level(const std::string_view name) noexcept
     {
-        for (PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
-        {
-            if (curr->name == name)
-            {
-                return curr;
-            }
-        }
-        return nullptr;
+        return find_level_if(head_.get(), [name](const PriorityQueueLevel& lvl) { return lvl.name == name; });
     }
 
     const PriorityQueueLevel* MultiLevelQueue::find_queue_level(const std::string_view name) const noexcept
     {
-        for (const PriorityQueueLevel* curr = head_.get(); curr != nullptr; curr = curr->next.get())
-        {
-            if (curr->name == name)
-            {
-                return curr;
-            }
-        }
-        return nullptr;
+        return find_level_if(static_cast<const PriorityQueueLevel*>(head_.get()),
+                             [name](const PriorityQueueLevel& lvl) { return lvl.name == name; });
     }
 
-    void MultiLevelQueue::print_queue_levels(std::FILE* out) const
+    void MultiLevelQueue::print_queue_levels() const
     {
-        std::println(out, "Queue Levels ({} total):", level_count_);
+        std::println("Queue Levels ({} total):", level_count_);
         if (empty())
         {
-            std::println(out, "  (none)");
+            std::println("  (none)");
             return;
         }
         std::size_t idx = 1;
         for (const auto& level : *this)
         {
-            std::println(out, "  {}. {}", idx++, level);
+            std::println("  {}. {}", idx++, level);
         }
     }
 
@@ -314,69 +344,25 @@ namespace mlq
     std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(
         const LevelPriority level_priority, const ProcessId pid)
     {
-        auto* level = find_queue_level(level_priority);
-        if (!level)
-        {
-            return std::unexpected(MlqError::LevelNotFound);
-        }
-        auto extracted = level->ready_queue.extract_process(pid);
-        if (!extracted.has_value())
-        {
-            return std::unexpected(MlqError::ProcessNotFound);
-        }
-        extracted->state = ProcessState::Terminated;
-        return std::move(*extracted);
+        return terminate_from_level(find_queue_level(level_priority), pid);
     }
 
     std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(const LevelPriority level_priority,
         const std::string_view process_name)
     {
-        auto* level = find_queue_level(level_priority);
-        if (!level)
-        {
-            return std::unexpected(MlqError::LevelNotFound);
-        }
-        auto extracted = level->ready_queue.extract_process(process_name);
-        if (!extracted.has_value())
-        {
-            return std::unexpected(MlqError::ProcessNotFound);
-        }
-        extracted->state = ProcessState::Terminated;
-        return std::move(*extracted);
+        return terminate_from_level(find_queue_level(level_priority), process_name);
     }
 
     std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(const std::string_view level_name,
         const ProcessId pid)
     {
-        auto* level = find_queue_level(level_name);
-        if (!level)
-        {
-            return std::unexpected(MlqError::LevelNotFound);
-        }
-        auto extracted = level->ready_queue.extract_process(pid);
-        if (!extracted.has_value())
-        {
-            return std::unexpected(MlqError::ProcessNotFound);
-        }
-        extracted->state = ProcessState::Terminated;
-        return std::move(*extracted);
+        return terminate_from_level(find_queue_level(level_name), pid);
     }
 
     std::expected<ProcessControlBlock, MlqError> MultiLevelQueue::terminate_process(const std::string_view level_name,
         const std::string_view process_name)
     {
-        auto* level = find_queue_level(level_name);
-        if (!level)
-        {
-            return std::unexpected(MlqError::LevelNotFound);
-        }
-        auto extracted = level->ready_queue.extract_process(process_name);
-        if (!extracted.has_value())
-        {
-            return std::unexpected(MlqError::ProcessNotFound);
-        }
-        extracted->state = ProcessState::Terminated;
-        return std::move(*extracted);
+        return terminate_from_level(find_queue_level(level_name), process_name);
     }
 
     ProcessControlBlock* MultiLevelQueue::find_process_in_level(const LevelPriority level_priority,
@@ -439,96 +425,38 @@ namespace mlq
 
     std::optional<ProcessLocation> MultiLevelQueue::locate_process(const ProcessId pid) noexcept
     {
-        for (auto& level : *this)
-        {
-            if (auto* pcb = level.ready_queue.find_process(pid); pcb != nullptr)
-            {
-                return ProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
-            }
-        }
-        return std::nullopt;
+        return locate_in_mlq<ProcessLocation>(*this, pid);
     }
 
     std::optional<ConstProcessLocation> MultiLevelQueue::locate_process(const ProcessId pid) const noexcept
     {
-        for (const auto& level : *this)
-        {
-            if (const auto* pcb = level.ready_queue.find_process(pid); pcb != nullptr)
-            {
-                return ConstProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
-            }
-        }
-        return std::nullopt;
+        return locate_in_mlq<ConstProcessLocation>(*this, pid);
     }
 
     std::optional<ProcessLocation> MultiLevelQueue::locate_process(const std::string_view process_name) noexcept
     {
-        for (auto& level : *this)
-        {
-            if (auto* pcb = level.ready_queue.find_process(process_name); pcb != nullptr)
-            {
-                return ProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
-            }
-        }
-        return std::nullopt;
+        return locate_in_mlq<ProcessLocation>(*this, process_name);
     }
 
     std::optional<ConstProcessLocation> MultiLevelQueue::locate_process(
         const std::string_view process_name) const noexcept
     {
-        for (const auto& level : *this)
-        {
-            if (const auto* pcb = level.ready_queue.find_process(process_name); pcb != nullptr)
-            {
-                return ConstProcessLocation{.level_priority = level.priority, .level_name = level.name, .pcb = pcb};
-            }
-        }
-        return std::nullopt;
+        return locate_in_mlq<ConstProcessLocation>(*this, process_name);
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(
-        const LevelPriority level_priority, std::FILE* out) const
+    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(const LevelPriority level_priority) const
     {
-        const auto* level = find_queue_level(level_priority);
-        if (!level)
-        {
-            return std::unexpected(MlqError::LevelNotFound);
-        }
-        std::println(out, "{}", *level);
-        if (level->ready_queue.empty())
-        {
-            std::println(out, "   (empty)");
-        }
-        else
-        {
-            std::println(out, "{:v}", level->ready_queue);
-        }
-        return {};
+        return print_level(find_queue_level(level_priority));
     }
 
-    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(const std::string_view level_name,
-                                                                         std::FILE* out) const
+    std::expected<void, MlqError> MultiLevelQueue::print_level_processes(const std::string_view level_name) const
     {
-        const auto* level = find_queue_level(level_name);
-        if (!level)
-        {
-            return std::unexpected(MlqError::LevelNotFound);
-        }
-        std::println(out, "{}", *level);
-        if (level->ready_queue.empty())
-        {
-            std::println(out, "   (empty)");
-        }
-        else
-        {
-            std::println(out, "{:v}", level->ready_queue);
-        }
-        return {};
+        return print_level(find_queue_level(level_name));
     }
 
-    void MultiLevelQueue::print_all(std::FILE* out) const
+    void MultiLevelQueue::print_all() const
     {
-        std::println(out, "{}", *this);
+        std::println("{}", *this);
     }
 
     std::size_t MultiLevelQueue::total_process_count() const noexcept

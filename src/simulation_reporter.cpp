@@ -9,12 +9,7 @@
 
 namespace mlq
 {
-    void ISimulationReporter::write_report(const SimulationResult& result, std::FILE* out) const
-    {
-        std::println(out, "{}", render_report(result));
-    }
-
-    std::string AsciiSimulationReporter::render_gantt_chart(const SimulationResult& result) const
+    std::string SimulationReporter::render_gantt_chart(const SimulationResult& result)
     {
         if (result.gantt_chart.empty())
         {
@@ -53,7 +48,7 @@ namespace mlq
         return std::format("GANTT Chart:\n{}\n{}\n{}\n{}", top_border, label_row, bottom_border, time_row);
     }
 
-    std::string AsciiSimulationReporter::render_metrics_table(const SimulationResult& result) const
+    std::string SimulationReporter::render_metrics_table(const SimulationResult& result)
     {
         if (result.completed_processes.empty())
         {
@@ -111,8 +106,13 @@ namespace mlq
         return oss.str();
     }
 
-    std::string AsciiSimulationReporter::render_report(const SimulationResult& result) const
+    std::string SimulationReporter::render_report(const SimulationResult& result)
     {
         return std::format("{}\n\n{}", render_gantt_chart(result), render_metrics_table(result));
+    }
+
+    void SimulationReporter::print_report(const SimulationResult& result)
+    {
+        std::println("{}", render_report(result));
     }
 } // namespace mlq

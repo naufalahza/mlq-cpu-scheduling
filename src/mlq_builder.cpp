@@ -4,6 +4,31 @@
 
 namespace mlq
 {
+    namespace
+    {
+        template <typename LevelKey>
+        void enqueue_into_builder(MultiLevelQueue& mlq,
+                                  std::optional<MlqError>& error,
+                                  LevelKey&& level_key,
+                                  const ProcessId pid,
+                                  std::string name,
+                                  const ProcessArrivalTime arrival_time,
+                                  const ProcessBurstTime burst_time,
+                                  const ProcessState initial_state)
+        {
+            if (error.has_value())
+            {
+                return;
+            }
+            ProcessControlBlock pcb(pid, std::move(name), arrival_time, burst_time, initial_state);
+            if (const auto res = mlq.enqueue_process(std::forward<LevelKey>(level_key), std::move(pcb));
+                !res.has_value())
+            {
+                error = res.error();
+            }
+        }
+    } // namespace
+
     MultiLevelQueueBuilder& MultiLevelQueueBuilder::add_level(const LevelPriority priority,
                                                               std::string name,
                                                               const SchedulingPolicy policy,
@@ -29,15 +54,8 @@ namespace mlq
                                                                 const ProcessBurstTime burst_time,
                                                                 const ProcessState initial_state)
     {
-        if (error_.has_value())
-        {
-            return *this;
-        }
-        ProcessControlBlock pcb(pid, std::move(name), arrival_time, burst_time, initial_state);
-        if (const auto res = mlq_.enqueue_process(level_priority, std::move(pcb)); !res.has_value())
-        {
-            error_ = res.error();
-        }
+        enqueue_into_builder(mlq_, error_, level_priority, pid, std::move(name), arrival_time, burst_time,
+                             initial_state);
         return *this;
     }
 
@@ -48,15 +66,7 @@ namespace mlq
                                                                 const ProcessBurstTime burst_time,
                                                                 const ProcessState initial_state)
     {
-        if (error_.has_value())
-        {
-            return *this;
-        }
-        ProcessControlBlock pcb(pid, std::move(name), arrival_time, burst_time, initial_state);
-        if (const auto res = mlq_.enqueue_process(level_name, std::move(pcb)); !res.has_value())
-        {
-            error_ = res.error();
-        }
+        enqueue_into_builder(mlq_, error_, level_name, pid, std::move(name), arrival_time, burst_time, initial_state);
         return *this;
     }
 

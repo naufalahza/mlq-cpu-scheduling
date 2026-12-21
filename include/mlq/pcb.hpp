@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <ostream>
@@ -127,6 +128,34 @@ namespace mlq
     {
         return os << to_string(policy);
     }
+
+    namespace detail
+    {
+        constexpr auto parse_presentation(const std::format_parse_context& ctx,
+                                          char& presentation,
+                                          const std::string_view allowed,
+                                          const char* invalid_msg,
+                                          const char* trailing_msg)
+        {
+            auto it = ctx.begin();
+            if (it != ctx.end() && *it != '}')
+            {
+                if (allowed.find(*it) != std::string_view::npos)
+                {
+                    presentation = *it++;
+                }
+                else
+                {
+                    throw std::format_error(invalid_msg);
+                }
+            }
+            if (it != ctx.end() && *it != '}')
+            {
+                throw std::format_error(trailing_msg);
+            }
+            return it;
+        }
+    } // namespace detail
 } // namespace mlq
 
 template <>
@@ -157,24 +186,12 @@ struct std::formatter<mlq::ProcessControlBlock>
 
     constexpr auto parse(const std::format_parse_context& ctx)
     {
-        auto it = ctx.begin();
-        if (it != ctx.end() && *it != '}')
-        {
-            if (*it == 's' || *it == 'v' || *it == 'd')
-            {
-                presentation = *it++;
-            }
-            else
-            {
-                throw std::format_error(
-                    "Invalid format specifier for ProcessControlBlock (expected '', 's', 'd', or 'v')");
-            }
-        }
-        if (it != ctx.end() && *it != '}')
-        {
-            throw std::format_error("Unexpected trailing characters in format specifier for ProcessControlBlock");
-        }
-        return it;
+        return mlq::detail::parse_presentation(
+            ctx,
+            presentation,
+            "svd",
+            "Invalid format specifier for ProcessControlBlock (expected '', 's', 'd', or 'v')",
+            "Unexpected trailing characters in format specifier for ProcessControlBlock");
     }
 
     auto format(const mlq::ProcessControlBlock& pcb, std::format_context& ctx) const

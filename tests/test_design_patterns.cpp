@@ -1,4 +1,3 @@
-#include "mlq/commands.hpp"
 #include "mlq/mlq_builder.hpp"
 #include "mlq/mlq_scheduler.hpp"
 #include "mlq/scheduler_observer.hpp"
@@ -19,7 +18,6 @@ namespace
     {
     public:
         [[nodiscard]] SchedulingPolicy policy() const noexcept override { return SchedulingPolicy::SJF; }
-        [[nodiscard]] std::string_view name() const noexcept override { return "LJF"; }
 
         [[nodiscard]] std::optional<ProcessControlBlock> pick_next(ReadyQueue& queue) const override
         {
@@ -39,11 +37,6 @@ namespace
         }
 
         [[nodiscard]] bool requeue_on_preempt() const noexcept override { return false; }
-
-        [[nodiscard]] std::unique_ptr<ISchedulingStrategy> clone() const override
-        {
-            return std::make_unique<LongestJobFirstStrategy>(*this);
-        }
     };
 
     class CustomLjfFactory final : public ISchedulingStrategyFactory
@@ -145,7 +138,7 @@ TEST(DesignPatternsTest, ObserverReceivesSimulationLifecycleEvents)
     EXPECT_EQ(trace.entries().size(), prev_count);
 }
 
-TEST(DesignPatternsTest, ReporterStrategyRendersAsciiReport)
+TEST(DesignPatternsTest, SimulationReporterRendersAsciiReport)
 {
     auto built = MultiLevelQueueBuilder{}
                      .add_level(1, "System", SchedulingPolicy::FCFS)
@@ -154,9 +147,7 @@ TEST(DesignPatternsTest, ReporterStrategyRendersAsciiReport)
     ASSERT_TRUE(built.has_value());
 
     const auto result = MLQScheduler::simulate(*built);
-
-    const AsciiSimulationReporter ascii;
-    const std::string report = ascii.render_report(result);
+    const std::string report = SimulationReporter::render_report(result);
 
     EXPECT_NE(report.find("GANTT Chart:"), std::string::npos);
     EXPECT_NE(report.find("init"), std::string::npos);
@@ -187,35 +178,4 @@ TEST(DesignPatternsTest, BuilderConstructsValidMlqAndPropagatesFirstError)
                                .build();
     ASSERT_FALSE(err_bad_quantum.has_value());
     EXPECT_EQ(err_bad_quantum.error(), MlqError::InvalidQuantum);
-}
-
-TEST(DesignPatternsTest, CommandPatternExecutesOperations)
-{
-    MultiLevelQueue mlq_data;
-    const CommandInvoker invoker;
-
-    ASSERT_TRUE(invoker.execute(
-        std::make_unique<AddQueueLevelCommand>(mlq_data, 1, "System", SchedulingPolicy::RoundRobin, 2)).has_value());
-    EXPECT_EQ(mlq_data.level_count(), 1u);
-
-    ASSERT_TRUE(invoker.execute(
-        std::make_unique<EnqueueProcessCommand>(mlq_data, 1, ProcessControlBlock(101, "init", 0, 4))).has_value());
-    ASSERT_TRUE(invoker.execute(
-        std::make_unique<EnqueueProcessCommand>(mlq_data, 1, ProcessControlBlock(102, "irq", 1, 3))).has_value());
-    EXPECT_EQ(mlq_data.total_process_count(), 2u);
-
-    DequeueProcessCommand deq_cmd(mlq_data, 1);
-    ASSERT_TRUE(invoker.execute(deq_cmd).has_value());
-    ASSERT_TRUE(deq_cmd.dequeued_process().has_value());
-    EXPECT_EQ(deq_cmd.dequeued_process()->pid, 101);
-    EXPECT_EQ(mlq_data.total_process_count(), 1u);
-
-    TerminateProcessCommand term_cmd(mlq_data, 1, 102);
-    ASSERT_TRUE(invoker.execute(term_cmd).has_value());
-    ASSERT_TRUE(term_cmd.terminated_process().has_value());
-    EXPECT_EQ(term_cmd.terminated_process()->pid, 102);
-    EXPECT_EQ(mlq_data.total_process_count(), 0u);
-
-    ASSERT_TRUE(invoker.execute(std::make_unique<RemoveQueueLevelCommand>(mlq_data, 1)).has_value());
-    EXPECT_EQ(mlq_data.level_count(), 0u);
 }

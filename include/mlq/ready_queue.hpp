@@ -7,7 +7,9 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <string_view>
+#include <type_traits>
 
 namespace mlq
 {
@@ -25,86 +27,55 @@ namespace mlq
     class ReadyQueue
     {
     public:
-        class ConstIterator;
-
-        class Iterator
+        template <bool IsConst>
+        class IteratorImpl
         {
         public:
             using iterator_category = std::forward_iterator_tag;
             using difference_type = std::ptrdiff_t;
             using value_type = ProcessControlBlock;
-            using pointer = ProcessControlBlock*;
-            using reference = ProcessControlBlock&;
+            using pointer = std::conditional_t<IsConst, const ProcessControlBlock*, ProcessControlBlock*>;
+            using reference = std::conditional_t<IsConst, const ProcessControlBlock&, ProcessControlBlock&>;
 
-            Iterator() noexcept = default;
+            IteratorImpl() noexcept = default;
 
-            explicit Iterator(ProcessNode* node) noexcept : current_(node)
+            explicit IteratorImpl(std::conditional_t<IsConst, const ProcessNode*, ProcessNode*> node) noexcept
+                : current_(node)
+            {
+            }
+
+            template <bool OtherConst>
+                requires (IsConst && !OtherConst)
+            IteratorImpl(const IteratorImpl<OtherConst>& other) noexcept
+                : current_(other.current_)
             {
             }
 
             [[nodiscard]] reference operator*() const noexcept { return current_->pcb; }
             [[nodiscard]] pointer operator->() const noexcept { return &current_->pcb; }
 
-            Iterator& operator++() noexcept
+            IteratorImpl& operator++() noexcept
             {
                 current_ = current_->next.get();
                 return *this;
             }
 
-            Iterator operator++(int) noexcept
+            IteratorImpl operator++(int) noexcept
             {
-                const Iterator temp = *this;
+                const IteratorImpl temp = *this;
                 ++(*this);
                 return temp;
             }
 
-            [[nodiscard]] bool operator==(const Iterator& other) const noexcept = default;
+            [[nodiscard]] bool operator==(const IteratorImpl& other) const noexcept = default;
 
         private:
-            friend class ConstIterator;
-            ProcessNode* current_{nullptr};
+            friend class IteratorImpl<true>;
+            std::conditional_t<IsConst, const ProcessNode*, ProcessNode*> current_{nullptr};
         };
 
-        class ConstIterator
-        {
-        public:
-            using iterator_category = std::forward_iterator_tag;
-            using difference_type = std::ptrdiff_t;
-            using value_type = ProcessControlBlock;
-            using pointer = const ProcessControlBlock*;
-            using reference = const ProcessControlBlock&;
-
-            ConstIterator() noexcept = default;
-
-            explicit ConstIterator(const ProcessNode* node) noexcept : current_(node)
-            {
-            }
-
-            explicit ConstIterator(const Iterator it) noexcept : current_(it.current_)
-            {
-            }
-
-            [[nodiscard]] reference operator*() const noexcept { return current_->pcb; }
-            [[nodiscard]] pointer operator->() const noexcept { return &current_->pcb; }
-
-            ConstIterator& operator++() noexcept
-            {
-                current_ = current_->next.get();
-                return *this;
-            }
-
-            ConstIterator operator++(int) noexcept
-            {
-                const ConstIterator temp = *this;
-                ++(*this);
-                return temp;
-            }
-
-            [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept = default;
-
-        private:
-            const ProcessNode* current_{nullptr};
-        };
+        using Iterator = IteratorImpl<false>;
+        using ConstIterator = IteratorImpl<true>;
 
         ReadyQueue() noexcept = default;
         ~ReadyQueue() noexcept;
@@ -143,7 +114,7 @@ namespace mlq
         [[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(head_.get()); }
         [[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
         [[nodiscard]] ConstIterator cbegin() const noexcept { return ConstIterator(head_.get()); }
-        [[nodiscard]] static ConstIterator cend() noexcept { return ConstIterator(nullptr); }
+        [[nodiscard]] ConstIterator cend() const noexcept { return ConstIterator(nullptr); } // NOLINT(readability-convert-member-functions-to-static)
 
     private:
         std::unique_ptr<ProcessNode> head_{nullptr};
@@ -165,23 +136,12 @@ struct std::formatter<mlq::ReadyQueue>
 
     constexpr auto parse(const std::format_parse_context& ctx)
     {
-        auto it = ctx.begin();
-        if (it != ctx.end() && *it != '}')
-        {
-            if (*it == 's' || *it == 'v' || *it == 'd')
-            {
-                presentation = *it++;
-            }
-            else
-            {
-                throw std::format_error("Invalid format specifier for ReadyQueue (expected '', 's', 'd', or 'v')");
-            }
-        }
-        if (it != ctx.end() && *it != '}')
-        {
-            throw std::format_error("Unexpected trailing characters in format specifier for ReadyQueue");
-        }
-        return it;
+        return mlq::detail::parse_presentation(
+            ctx,
+            presentation,
+            "svd",
+            "Invalid format specifier for ReadyQueue (expected '', 's', 'd', or 'v')",
+            "Unexpected trailing characters in format specifier for ReadyQueue");
     }
 
     auto format(const mlq::ReadyQueue& queue, std::format_context& ctx) const
