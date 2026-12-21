@@ -77,8 +77,14 @@ TEST(MLQSchedulerTest, FixedPriorityWithRoundRobinAndFcfsMetricsExact) {
     EXPECT_NEAR(result.metrics.avg_response_time, 8.0 / 3.0, 1e-6);
 
     const std::string gantt_text = MLQScheduler::render_gantt_chart(result);
-    EXPECT_NE(gantt_text.find("P1 (P1)"), std::string::npos);
-    EXPECT_NE(gantt_text.find("P3 (P2)"), std::string::npos);
+    const std::string expected_gantt =
+        "GANTT Chart:\n"
+        "[t = 0 - 2] P1 (P1)\n"
+        "[t = 2 - 4] P2 (P1)\n"
+        "[t = 4 - 6] P1 (P1)\n"
+        "[t = 6 - 7] P2 (P1)\n"
+        "[t = 7 - 10] P3 (P2)";
+    EXPECT_EQ(gantt_text, expected_gantt);
 }
 
 TEST(MLQSchedulerTest, HigherPriorityPreemptionCpuIdleAndSjf) {

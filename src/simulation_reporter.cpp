@@ -1,7 +1,5 @@
 #include "mlq/simulation_reporter.hpp"
 
-#include <algorithm>
-#include <cstddef>
 #include <format>
 #include <print>
 #include <sstream>
@@ -16,36 +14,16 @@ namespace mlq
             return "GANTT Chart: (no processes scheduled)";
         }
 
-        std::string top_border = "+";
-        std::string label_row = "|";
-        std::string bottom_border = "+";
-        std::string time_row;
-
+        std::ostringstream oss;
+        oss << "GANTT Chart:";
         for (const auto& seg : result.gantt_chart)
         {
             const std::string label =
-                seg.is_idle() ? " IDLE " : std::format(" {} (P{}) ", seg.process_name, seg.level_priority);
-            const std::size_t cell_width = std::max<std::size_t>(label.size(), 6);
-            const std::size_t pad_left = (cell_width - label.size()) / 2;
-            const std::size_t pad_right = cell_width - label.size() - pad_left;
-
-            top_border += std::string(cell_width, '-') + "+";
-            label_row += std::string(pad_left, ' ') + label + std::string(pad_right, ' ') + "|";
-            bottom_border += std::string(cell_width, '-') + "+";
-
-            const std::string start_str = std::to_string(seg.start_time);
-            if (const std::size_t target_len = cell_width + 1; start_str.size() < target_len)
-            {
-                time_row += start_str + std::string(target_len - start_str.size(), ' ');
-            }
-            else
-            {
-                time_row += start_str + " ";
-            }
+                seg.is_idle() ? "IDLE" : std::format("{} (P{})", seg.process_name, seg.level_priority);
+            oss << std::format("\n[t = {} - {}] {}", seg.start_time, seg.end_time, label);
         }
-        time_row += std::to_string(result.gantt_chart.back().end_time);
 
-        return std::format("GANTT Chart:\n{}\n{}\n{}\n{}", top_border, label_row, bottom_border, time_row);
+        return oss.str();
     }
 
     std::string SimulationReporter::render_metrics_table(const SimulationResult& result)
