@@ -83,9 +83,7 @@ namespace mlq
         }
     };
 
-    /**
-     * @brief Concrete Observer that builds and merges contiguous Gantt chart segments.
-     */
+
     class GanttChartCollector final : public ISchedulerObserver
     {
     public:
@@ -110,9 +108,6 @@ namespace mlq
         std::vector<GanttSegment> segments_;
     };
 
-    /**
-     * @brief Concrete Observer that aggregates CPU scheduling metrics and completed processes.
-     */
     class MetricsCollector final : public ISchedulerObserver
     {
     public:

@@ -128,7 +128,7 @@ namespace mlq
             return std::nullopt;
         }
 
-        auto removed = std::move(head_);
+        const auto removed = std::move(head_);
         head_ = std::move(removed->next);
         if (!head_)
         {
@@ -165,7 +165,10 @@ namespace mlq
 
     std::optional<ProcessControlBlock> ReadyQueue::extract_process(const std::string_view name)
     {
-        return extract_node_if(head_, tail_, size_, [name](const ProcessControlBlock& pcb) { return pcb.name == name; });
+        return extract_node_if(head_, tail_, size_, [name](const ProcessControlBlock& pcb)
+        {
+            return pcb.name == name;
+        });
     }
 
     bool ReadyQueue::remove_process(const ProcessId pid)
